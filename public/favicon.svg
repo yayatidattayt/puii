@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#34202c"/>
+  <g transform="translate(32 32)" fill="#f4bccf" stroke="#ffecdf" stroke-width=".8">
+    <path id="p" d="M0 0C-13-7-11-19-5-20C-3-21-1-18 0-16C2-19 4-21 7-19C13-15 10-6 0 0Z"/>
+    <use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/>
+    <circle r="3" fill="#bc786d"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+NASA Scientific Visualization Studio
+Moon Phase and Libration, 2025 (Visualization 5415)
+Visualization by Ernie Wright, scientific consulting by Noah Petro, produced by James Tralie.
+https://svs.gsfc.nasa.gov/5415/
+Frame 0311, north up, from the 730x730 sequence.
+https://svs.gsfc.nasa.gov/vis/a000000/a005400/a005415/frames/730x730_1x1_30p/moon.0311.jpg
+
+The reproduced asset is the unlabeled lunar frame, displayed as a cropped disc.
+NASA media guidelines: https://www.nasa.gov/nasa-brand-center/images-and-media/

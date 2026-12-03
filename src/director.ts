@@ -1,0 +1,33 @@
+import * as T from 'three';
+import { smooth } from './config';
+
+export function createDirector(camera: T.PerspectiveCamera) {
+  const target = new T.Vector3();
+  return (time: number, aspect: number, reduced: boolean, pointerX: number, pointerY: number) => {
+    const portrait = aspect <= 1.25;
+    const journey = smooth(5, 16.8, time);
+    const find = smooth(15.3, 24.8, time);
+    const macro = smooth(23, 35.8, time);
+    const wide = smooth(38.2, 55.2, time);
+    const settle = smooth(50.5, 58.8, time);
+    const seek = reduced ? 1 : find;
+    const retreat = reduced ? 1 : wide;
+    const field = 38 + 7 * (1 - seek) - 1.5 * macro + 3.2 * retreat;
+    const nearHeight = portrait ? Math.max(3.3, 3.19 / aspect) : 3.18;
+    const finalHeight = portrait ? Math.max(8.7, 5.34 / aspect) : Math.max(7.92, 12.2 / aspect);
+    const view = T.MathUtils.lerp(T.MathUtils.lerp(19.5 - journey * 6, nearHeight, macro * .82 + seek * .18), finalHeight, retreat);
+    const distance = view / (2 * Math.tan(T.MathUtils.degToRad(field / 2)));
+    const finalOffset = portrait ? -.04 : -view * aspect * .173;
+    const x = T.MathUtils.lerp(-.61 + .79 * seek, finalOffset, retreat);
+    const focusY = T.MathUtils.lerp(T.MathUtils.lerp(-.85 + .96 * find, 1.58, macro), portrait ? .30 : .63, retreat);
+    const lateral = reduced ? 0 : -.82 * journey * (1 - seek) + .82 * macro * (1 - wide) - .42 * wide * (1 - settle);
+    const lift = reduced ? 0 : -.70 * journey * (1 - find) + .32 * macro + .17 * wide;
+    camera.fov = field;
+    camera.position.set(x + lateral + pointerX * .068, focusY + lift - pointerY * .045, distance);
+    target.set(x, focusY, 0);
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return { pan: lateral, elevation: lift };
+  };
+}

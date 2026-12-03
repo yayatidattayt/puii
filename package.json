@@ -1,0 +1,21 @@
+{
+  "name": "everbloom",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@fontsource/great-vibes": "^5.2.0",
+    "@fontsource/cormorant-garamond": "^5.2.0",
+    "three": "~0.184.0"
+  },
+  "devDependencies": {
+    "@types/three": "~0.184.0",
+    "typescript": "~5.9.3",
+    "vite": "~7.3.0"
+  }
+}
