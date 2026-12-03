@@ -127,12 +127,13 @@ export function createLettering(scene: T.Scene, compact: boolean) {
     root.visible = time >= 52.9;
     if (!root.visible) return;
     const portrait = camera.aspect <= 1.25;
+    const tablet = portrait && camera.aspect > .64;
     // Keep the blossoms ahead of the nearest meadow plants as the camera settles.
     const depth = 4.5;
     const height = 2 * Math.tan(T.MathUtils.degToRad(camera.fov/2)) * depth;
     const width = height * camera.aspect;
-    const line = width * (portrait ? .86 : .40);
-    center.set(width * (portrait ? 0 : -.219), height * (portrait ? -.281 : -.045), -depth);
+    const line = width * (portrait ? tablet ? .82 : .86 : .40);
+    center.set(width * (portrait ? 0 : -.219), height * (portrait ? tablet ? -.346 : -.281 : -.045), -depth);
     center.applyMatrix4(camera.matrixWorld);
     root.position.copy(center);
     root.quaternion.copy(camera.quaternion);
