@@ -21,7 +21,7 @@ The workflow in `.github/workflows/deploy.yml` builds on pushes to `main` and pu
 
 ## Personalize the gift
 
-Change the recipient, pacing, palette, and bouquet arrangement in [src/config.ts](src/config.ts). Update the static title in [index.html](index.html) when you change the recipient. Opening the envelope plays an excerpt of Ka Lo Nghak Reng Ang Che from 3:31.72 to the recording’s natural ending at 5:11.25. The original score is available as a fallback if media playback fails.
+Change the recipient, pacing, palette, and bouquet arrangement in [src/config.ts](src/config.ts). Update the static title in [index.html](index.html) when you change the recipient. Opening the envelope plays an excerpt of Ka Lo Nghak Reng Ang Che from 3:31.72 to the recording’s natural ending at 5:11.25, with a 1.8-second fade-in and a four-second fade-out. The original score is available as a fallback if media playback fails.
 
 ## Credits
 

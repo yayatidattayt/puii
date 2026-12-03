@@ -1,8 +1,8 @@
 export const giftConfig = {
   recipient: 'Mampuiiii',
   get dedication() { return `For ${this.recipient} ♡`; },
-  // The excerpt begins at 3:31.72 in the supplied recording.
-  soundtrack: { source: 'audio/ka-lo-nghak-reng-ang-che.mp3', start: 0, end: 0, fadeIn: 1.05, fadeOut: 0, climax: 69.6, volume: .56 },
+  // The excerpt starts at 3:31.72. The MP3 includes its own entrance and tail fades.
+  soundtrack: { source: 'audio/ka-lo-nghak-reng-ang-che.mp3', start: 0, end: 0, fadeIn: 0, fadeOut: 0, climax: 69.6, volume: .56 },
   palette: {
     midnight: '#101927',
     plum: '#21101f',

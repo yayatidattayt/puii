@@ -11,6 +11,7 @@ export function createDirector(camera: T.PerspectiveCamera) {
     const macro = smooth(23, 35.8, time);
     const wide = smooth(38.6, 56.1, time);
     const settle = smooth(52.4, 65.6, time);
+    const dedication = reduced ? 0 : smooth(63, 71, time);
     const seek = reduced ? 1 : find;
     const retreat = reduced ? 1 : wide;
     const field = 38 + 7 * (1 - seek) - 1.5 * macro + 3.2 * retreat;
@@ -26,7 +27,11 @@ export function createDirector(camera: T.PerspectiveCamera) {
     const lateral = reduced ? 0 : -.82 * journey * (1 - seek) + (phone ? .53 : .93) * macro * (1 - wide) - .54 * wide * (1 - settle);
     const lift = reduced ? 0 : -.70 * journey * (1 - find) + .32 * macro + .17 * wide;
     camera.fov = field;
-    camera.position.set(x + lateral + pointerX * .068, focusY + lift - pointerY * .045, distance);
+    camera.position.set(
+      x + lateral + pointerX * .068,
+      focusY + lift + dedication * .10 - pointerY * .045,
+      distance * (1 - dedication * (phone ? .013 : .023)),
+    );
     target.set(x, focusY, 0);
     camera.lookAt(target);
     camera.updateProjectionMatrix();

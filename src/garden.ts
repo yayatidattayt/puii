@@ -226,7 +226,9 @@ export function createGarden(canvas: HTMLCanvasElement) {
     const swell = smooth(42, 51, time) * (1 - .56 * smooth(55, 62, time));
     const dedicationLight = smooth(beats.dedication - 5, beats.dedication + 1.8, time);
     bounce.intensity = 23 + 33 * smooth(25, 33, time) - 16 * smooth(41, 56, time) + 10 * swell + 6 * dedicationLight;
-    rim.intensity = 1.46 + .28 * smooth(30, 54, time);
+    const dedicationGlow = smooth(beats.dedication - 4.8, beats.dedication, time)
+      * (1 - .62 * smooth(beats.dedication + 1.2, beats.dedication + 9, time));
+    rim.intensity = 1.46 + .28 * smooth(30, 54, time) + .26 * dedicationGlow;
 
     builders.visible = !reduced && time > 14.1 && time < 30.8;
     haze.visible = !reduced;

@@ -53,7 +53,7 @@ export function createSoundtrack() {
     filter.connect(reverb).connect(wet).connect(output);
     output.connect(ctx.destination);
     output.gain.setValueAtTime(0,ctx.currentTime);
-    output.gain.linearRampToValueAtTime(muted ? 0 : settings.volume,ctx.currentTime + settings.fadeIn);
+    output.gain.linearRampToValueAtTime(muted ? 0 : settings.volume,ctx.currentTime + Math.max(1.05, settings.fadeIn));
     const zero = ctx.currentTime + .075;
 
     function voice(pitch: number, at: number, hold: number, volume: number, pan: number, felt: boolean) {
@@ -148,7 +148,7 @@ export function createSoundtrack() {
       const next = new Audio(import.meta.env.BASE_URL + source);
       recording = next;
       next.preload = 'auto';
-      next.volume = 0;
+      next.volume = fadeIn > 0 ? 0 : settings.volume;
       next.muted = muted;
       next.currentTime = start;
       let timeout: number | undefined;
@@ -157,7 +157,7 @@ export function createSoundtrack() {
         if (Context) {
           context ??= new Context();
           const gain = context.createGain();
-          gain.gain.value = 0;
+          gain.gain.value = fadeIn > 0 ? 0 : settings.volume;
           context.createMediaElementSource(next).connect(gain).connect(context.destination);
           recordingGain = gain;
           next.volume = 1;
