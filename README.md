@@ -26,3 +26,9 @@ Change the recipient, pacing, palette, and bouquet arrangement in [src/config.ts
 ## Credits
 
 The procedural point and wireframe staging was inspired by [Kenzamn/lily](https://github.com/Kenzamn/lily). The original models, environment, particles, envelope, and score were made for Everbloom. Reference photographs informed the lily details. The lunar frame is from [NASA Scientific Visualization Studio](https://svs.gsfc.nasa.gov/5415/). See [public/licenses](public/licenses) for asset and dependency notices.
+
+### Private Mampui Edition
+
+The local edit uses Gnat Lalrinchhana's Mampui from 1:42.20 to the natural ending at 3:24.57. Sangtea Ronald is credited as songwriter and recording rights holder.
+
+Build the private version with `npx vite build --mode mampui --outDir .qa/mampui-preview`. Place the edited excerpt at `.qa/mampui-preview/audio/mampui.mp3` after building, then run `npx vite preview --outDir .qa/mampui-preview --host 127.0.0.1`. The normal build and the GitHub Pages workflow use the public soundtrack. Keep the new recording in the ignored preview directory pending redistribution permission.

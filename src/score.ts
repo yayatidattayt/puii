@@ -1,4 +1,4 @@
-import { giftConfig, randomSequence } from './config';
+import { giftConfig, mampuiEdition, randomSequence } from './config';
 
 const chords = [
   [40,52,55,59,66], [36,48,55,59,64], [47,55,59,62,67], [38,50,57,60,64],
@@ -177,7 +177,7 @@ export function createSoundtrack() {
           recordingGain?.disconnect();
           recordingGain = undefined;
           recording = undefined;
-          void beginScore(currentGeneration).catch(() => {});
+          if (!mampuiEdition) void beginScore(currentGeneration).catch(() => {});
         }, { once: true });
         return true;
       } catch {
@@ -190,6 +190,7 @@ export function createSoundtrack() {
         if (timeout !== undefined) window.clearTimeout(timeout);
       }
     }
+    if (mampuiEdition) return false;
     try {
       enabled = await beginScore(currentGeneration);
       return enabled;

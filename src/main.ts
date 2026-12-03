@@ -1,7 +1,7 @@
 import '@fontsource/great-vibes/latin-400.css';
 import '@fontsource/cormorant-garamond/latin-600.css';
 import './style.css';
-import { beats, giftConfig, randomSequence, smooth } from './config';
+import { beats, giftConfig, mampuiEdition, randomSequence, smooth } from './config';
 import { bouquetIllustration, moonlitIllustration } from './illustration';
 import { createSoundtrack } from './score';
 import type { createGarden } from './garden';
@@ -141,7 +141,10 @@ function style(t: number, reduced: boolean) {
 function timeline(seconds: number, reduced: boolean) {
   if (!reduced) {
     const base = seconds / Math.max(.2, giftConfig.pace);
-    const time = base - 7 * smooth(8, 26, base) + 7 * smooth(41, beats.dedication, base);
+    const time = mampuiEdition
+      ? base - 12 * smooth(10, 38, base) - 7 * smooth(39, 58, base)
+        + 2.5 * smooth(58, 72, base) + 8 * smooth(72, 79, base)
+      : base - 7 * smooth(8, 26, base) + 7 * smooth(41, beats.dedication, base);
     if (!fallback || time < beats.opening) return time;
     return beats.opening + (time - beats.opening) * 5.3;
   }
