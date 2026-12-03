@@ -222,12 +222,12 @@ function grassBlade(detailed: boolean) {
   const colors: number[] = [];
   const indices: number[] = [];
   const dark = new T.Color('#536a4b');
-  const light = new T.Color('#b5caa2');
+  const light = new T.Color('#a0b598');
   const bladeCount = detailed ? 3 : 2;
-  const segments = detailed ? 4 : 2;
+  const segments = detailed ? 6 : 3;
   const tint = new T.Color();
   for (let j = 0; j < bladeCount; j++) {
-    const angle = j * tau / bladeCount + .33;
+    const angle = j * tau / bladeCount + .33 + .42 * Math.sin(j * 2.7);
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
     const height = [.96, .60, .80][j];
@@ -262,9 +262,9 @@ function windMaterial(time: { value: number }) {
       '#include <begin_vertex>',
       `#include <begin_vertex>
       vec3 root = instanceMatrix[3].xyz;
-      float breeze = .11 + .078 * sin(windTime * .63 - root.z * .43 + root.x * .17);
-      transformed.x += sin(windTime * 1.12 + root.x * .74 + root.z * .25) * uv.y * uv.y * breeze;
-      transformed.z += sin(windTime * 1.38 + root.z * .48) * uv.y * uv.y * (breeze * .82);`,
+      float breeze = .086 + .054 * sin(windTime * .48 - root.z * .43 + root.x * .17);
+      transformed.x += sin(windTime * .80 + root.x * .74 + root.z * .25) * uv.y * uv.y * breeze;
+      transformed.z += sin(windTime * .72 + root.z * .48) * uv.y * uv.y * (breeze * .82);`,
     );
   };
   return material;
@@ -438,13 +438,13 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
       const fine = Math.sin(x * 1.77 - z * 1.4) * Math.sin(z * 1.14 + x * .39);
       const clump = smooth(-.6, .67, broad * .77 + fine * .23);
       const clear = 1 - Math.exp(-((x + .61 - z * .18 - .44 * Math.sin(z * .24)) ** 2) * .48);
-      const height = (.16 + .86 * random() ** 1.54) * (.48 + clump * .76) * (.48 + clear * .52);
+      const height = (.21 + .67 * random() ** 1.38) * (.48 + clump * .76) * (.48 + clear * .52);
       dummy.position.set(x, landHeight(x, z) - .019, z);
       dummy.rotation.set(0, random() * tau, 0);
       dummy.scale.set(height * (.66 + random() * .57), height, height);
       dummy.updateMatrix();
       batch.setMatrixAt(i, dummy.matrix);
-      color.setHSL(.211 + random() * .117 + clump * .017, .22 + random() * .21, .35 + random() * .24 + clump * .12);
+      color.setHSL(.211 + random() * .117 + clump * .017, .22 + random() * .21, .39 + random() * .16 + clump * .09);
       batch.setColorAt(i, color);
     }
     group.add(batch);
@@ -462,7 +462,7 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
     [-.72,8.9,.31], [.82,9.0,.29],
   ];
   const rosePatches = [[-2.39,5.48,.43], [2.56,5.4,.48], [-3.43,3.8,.92], [2.9,1.3,1.18], [-3.55,7.3,.85],
-    [-5.29,3.9,1.21], [5.6,.6,1.44], [-2.8,-4.3,1.0], [3.8,-7.1,1.41], [-8.1,3.2,1.06]];
+    [-5.29,3.9,1.21], [5.6,.6,1.44], [-2.8,-4.3,1.0], [3.8,-7.1,1.41], [-8.1,3.2,1.06], [-1.61,6.48,.28], [1.74,6.52,.34]];
   const farPatches = Array.from({ length: 37 }, () => [random() * 58 - 30, -6 - random() * 41, 1 + random() * 3]);
   const whites = new T.Color('#f3dfd2');
   const mauve = new T.Color('#aa8fbf');
@@ -497,7 +497,7 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
   }
   const wild = sowFlowers(wildflowerShape(false), nearPatches, compact ? 355 : 540);
   const distant = sowFlowers(distantBloom(), farPatches, compact ? 815 : 1370);
-  const roses = sowFlowers(wildflowerShape(true), rosePatches, compact ? 38 : 58, true);
+  const roses = sowFlowers(wildflowerShape(true), rosePatches, compact ? 48 : 76, true);
   return {
     update(time: number, visibility: number, aspect: number, pan: number, elevation: number, reduced: boolean) {
       sky(time, visibility, aspect, pan, elevation);

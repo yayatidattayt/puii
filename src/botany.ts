@@ -112,8 +112,8 @@ function petalTexture(variant: number) {
 function lilyMaterial(variant: number) {
   const { texture, bump } = petalTexture(variant);
   const petal = material({
-    map: texture, bumpMap: bump, bumpScale: .015,
-    emissive: '#4a162b', emissiveIntensity: .12, roughness: .71,
+    map: texture, bumpMap: bump, bumpScale: .009,
+    emissive: '#4a162b', emissiveIntensity: .12, roughness: .63,
   });
   petal.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -127,6 +127,12 @@ function lilyMaterial(variant: number) {
       outgoingLight *= mix(.67, 1., throatShade) * (1. - .30 * overlap);
       outgoingLight += mix(vec3(.39, .099, .133), vec3(.35, .267, .245), edge)
         * thinPart * (backlit * .59 + grazing * .14);
+      // Pigment travels from the throat along the ribs as each tepal opens.
+      float growingTip = opacity * 1.32 - .16;
+      float tissue = smoothstep(vMapUv.y - .16, vMapUv.y + .16, growingTip + .045 * cos(vMapUv.x * 15.));
+      diffuseColor.a = tissue * smoothstep(0., .12, opacity);
+      if (diffuseColor.a < .005) discard;
+      outgoingLight += vec3(.16,.069,.035) * tissue * (1. - tissue) * 2.;
       #include <opaque_fragment>
     `);
   };
@@ -166,10 +172,10 @@ function lilyPetal(length: number, width: number, angle: number, variation: numb
       + (folded ? .025 : .106) * body * Math.sin(u * 4.8 + variation);
     const depth = folded
       ? .032 + length * u * .87 - .085 * v * v * body
-      : length * (.438 * bow + .045 * u - (.351 + .025 * Math.sin(variation)) * u ** 5)
-        + (.17 * v * v + .073 * v * Math.sin(u * 5.9 + variation)) * body
+      : length * (.438 * bow + .045 * u - (.334 + .074 * Math.sin(variation)) * u ** 5)
+        + (.193 * v * v + .073 * v * Math.sin(u * 5.9 + variation)) * body
         - .027 * Math.abs(v) ** 7 * body
-        + .022 * ripple * Math.abs(v) ** 3.1 * body
+        + .033 * ripple * Math.abs(v) ** 3.1 * body
         - (outer ? .206 * body : 0);
     return p.set(ca * radius - sa * cross, sa * radius + ca * cross, depth);
   };
@@ -183,7 +189,7 @@ export function createBouquet(compact: boolean) {
   const random = randomSequence(19);
   const foliage = material({ vertexColors: true, emissive: '#111b13', emissiveIntensity: .35 });
   const veinMaterial = material({ color: '#9caa72', emissive: '#263716', emissiveIntensity: .23 });
-  const stemMaterials = ['#506b42', '#61794a', '#425937'].map(color => material({ color, roughness: .71 }));
+  const stemMaterials = ['#506b42', '#61794a', '#425937'].map(color => material({ color, roughness: .63 }));
   for (const stem of stemMaterials) {
     stem.onBeforeCompile = shader => {
       shader.vertexShader = 'varying float stemHeight;\n' + shader.vertexShader.replace(
@@ -427,8 +433,8 @@ export function createBouquet(compact: boolean) {
     }
     for (const m of [foliage, veinMaterial, ...stemMaterials]) m.opacity = leafShade;
     for (const [i, m] of petalMaterials.entries()) {
-      const start = i === 0 ? 26 : 32.2 + i * .73;
-      m.opacity = smooth(start,start + 5.8,time);
+      const start = i === 0 ? 24.8 : 28.7 + i * 1.5;
+      m.opacity = smooth(start,start + 7.4,time);
     }
     for (const m of [filaments, pollen, stigma]) m.opacity = smooth(28.7, 34.5, time);
     for (const { shape, wire, at, flower } of details) {
@@ -437,15 +443,13 @@ export function createBouquet(compact: boolean) {
       const offset = (at - 20.6 - Math.max(flower,0) * .80) * 1.08;
       const bloom = flower >= 0 ? smooth(flowerStarts + offset, flowerStarts + 8.0 + offset * 1.4, time) : leafShade;
       const sideBud = Boolean(shape.morphTargetInfluences);
-      const secondaryScale = sideBud && flower > 0 ? smooth(35.7 + flower * .59,flowerStarts + .15,time) : 1;
-      if (sideBud && flower > 0) shape.scale.setScalar(secondaryScale);
-      shape.visible = shape.material.opacity > .015 && secondaryScale > .012
+      shape.visible = shape.material.opacity > .015
         && (flower <= 0 || sideBud || time > flowerStarts + .09);
       if (shape.morphTargetInfluences) shape.morphTargetInfluences[0] = 1 - bloom;
       if (wire) {
         const cyanToGold = smooth(24, 26.5, time) * (1 - smooth(27.3, 31.6, time));
         wire.material.color.copy(flower >= 0 ? wirePink : wireSage).lerp(warmTrace, cyanToGold * .29);
-        wire.material.opacity = smooth(at - .05, at + .74, time) * (1 - smooth(25.1, 31.5 + (flower + 1) * .34, time)) * .48;
+        wire.material.opacity = smooth(at - .05, at + .74, time) * (1 - smooth(flower > 0 ? 30 + flower : 25.1, flower > 0 ? 36 + flower : 32.7, time)) * .48;
         wire.visible = wire.material.opacity > .015;
         const max = wire.geometry.index!.count;
         wire.geometry.setDrawRange(0, Math.floor(built * max * .5) * 2);

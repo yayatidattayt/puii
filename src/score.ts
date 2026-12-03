@@ -21,10 +21,7 @@ const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 export function createSoundtrack() {
   const settings = giftConfig.soundtrack;
-  const localRecording = import.meta.env.DEV && new URLSearchParams(location.search).get('soundtrack') === 'local';
-  const source = localRecording ? '/.qa/local-track.mp3' : settings.source;
-  const start = localRecording ? 211.5 : settings.start;
-  const fadeIn = localRecording ? 1.35 : settings.fadeIn;
+  const { source, start, fadeIn } = settings;
   let context: AudioContext | undefined;
   let graph: Graph | undefined;
   let recording: HTMLAudioElement | undefined;
@@ -148,9 +145,9 @@ export function createSoundtrack() {
     recordingGain?.disconnect();
     recordingGain = undefined;
     if (source) {
-      const next = new Audio(localRecording ? source : import.meta.env.BASE_URL + source);
+      const next = new Audio(import.meta.env.BASE_URL + source);
       recording = next;
-      next.preload = 'metadata';
+      next.preload = 'auto';
       next.volume = 0;
       next.muted = muted;
       next.currentTime = start;
@@ -210,7 +207,7 @@ export function createSoundtrack() {
       return;
     }
     const comingIn = fadeIn > 0 ? (recording.currentTime - start) / fadeIn : 1;
-    const goingOut = !localRecording && settings.fadeOut > 0 && Number.isFinite(end) ? (end-recording.currentTime)/settings.fadeOut : 1;
+    const goingOut = settings.fadeOut > 0 && Number.isFinite(end) ? (end-recording.currentTime)/settings.fadeOut : 1;
     const fade = Math.max(0,Math.min(1,comingIn,goingOut));
     const volume = settings.volume * fade;
     if (recordingGain && context) recordingGain.gain.setTargetAtTime(volume, context.currentTime, .035);

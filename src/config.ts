@@ -1,8 +1,8 @@
 export const giftConfig = {
   recipient: 'Mampuiiii',
   get dedication() { return `For ${this.recipient} ♡`; },
-  // Relative to public/. Add an authorized file and set, for example, 'audio/background.mp3'.
-  soundtrack: { source: '', start: 0, end: 0, fadeIn: 2.8, fadeOut: 5.5, climax: 69.6, volume: .56 },
+  // The excerpt begins at 3:31.72 in the supplied recording.
+  soundtrack: { source: 'audio/ka-lo-nghak-reng-ang-che.mp3', start: 0, end: 0, fadeIn: 1.05, fadeOut: 0, climax: 69.6, volume: .56 },
   palette: {
     midnight: '#101927',
     plum: '#21101f',
