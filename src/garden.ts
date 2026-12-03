@@ -171,8 +171,9 @@ export function createGarden(canvas: HTMLCanvasElement) {
   });
   scene.add(drift);
   const dummy = new T.Object3D();
-  let width = 1;
-  let height = 1;
+  let bufferWidth = 0;
+  let bufferHeight = 0;
+  let bufferRatio = 0;
   let aspect = 1;
   let measured = 0;
   let slow = 0;
@@ -180,11 +181,14 @@ export function createGarden(canvas: HTMLCanvasElement) {
   let bouquetSettled = false;
 
   function resize() {
-    width = canvas.clientWidth || 1;
-    height = canvas.clientHeight || 1;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height || (width === bufferWidth && height === bufferHeight && ratio === bufferRatio)) return;
+    bufferWidth = width;
+    bufferHeight = height;
+    bufferRatio = ratio;
     aspect = width / height;
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
+    renderer.setDrawingBufferSize(width, height, ratio);
     builders.material.uniforms.dpr.value = ratio;
     haze.material.uniforms.dpr.value = ratio;
     portal.material.uniforms.dpr.value = ratio;
@@ -198,10 +202,10 @@ export function createGarden(canvas: HTMLCanvasElement) {
       renderer.clear();
       return;
     }
-    if (time > 16 && delta > 0 && delta < .5 && !adjusted && !reduced) {
+    if (time > 13.2 && delta > 0 && delta < .5 && !adjusted && !reduced) {
       measured += delta;
-      slow += delta > .031 ? delta : 0;
-      if (measured > 2.4) {
+      slow += delta > .036 ? delta : 0;
+      if (measured > 1.5) {
         adjusted = true;
         if (slow / measured > .57) {
           ratio = Math.max(.9, ratio * .82);

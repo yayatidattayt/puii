@@ -450,7 +450,7 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
     group.add(batch);
     return batch;
   }
-  const foreground = sowGrass(true, compact ? 7270 : 12300);
+  sowGrass(true, compact ? 7270 : 12300);
   const pasture = sowGrass(false, compact ? 7260 : 12000);
 
   const flowerMaterial = openingBloom(bloomTime, still);
@@ -498,6 +498,10 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
   const wild = sowFlowers(wildflowerShape(false), nearPatches, compact ? 355 : 540);
   const distant = sowFlowers(distantBloom(), farPatches, compact ? 815 : 1370);
   const roses = sowFlowers(wildflowerShape(true), rosePatches, compact ? 48 : 76, true);
+  if (compact) {
+    pasture.count = Math.floor(pasture.count * .72);
+    distant.count = Math.floor(distant.count * .75);
+  }
   return {
     update(time: number, visibility: number, aspect: number, pan: number, elevation: number, reduced: boolean) {
       sky(time, visibility, aspect, pan, elevation);
@@ -510,11 +514,8 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
       wild.visible = roses.visible = distant.visible = time > 38.95;
     },
     reduceDetail() {
-      foreground.count = Math.floor(foreground.count * .58);
-      pasture.count = Math.floor(pasture.count * .51);
-      wild.count = Math.floor(wild.count * .66);
-      distant.count = Math.floor(distant.count * .55);
-      roses.count = Math.floor(roses.count * .75);
+      pasture.count = Math.floor(pasture.count * .63);
+      distant.count = Math.floor(distant.count * .66);
     },
   };
 }

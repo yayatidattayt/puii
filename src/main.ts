@@ -138,11 +138,14 @@ function style(t: number, reduced: boolean) {
   if (ink === 1) resolved = true;
 }
 
+function sceneTime(seconds: number) {
+  const base = seconds / Math.max(.2, giftConfig.pace);
+  return base + .48 * Math.max(0, base - 6) * smooth(6, 15, base);
+}
+
 function timeline(seconds: number, reduced: boolean) {
   if (!reduced) {
-    const base = seconds / Math.max(.2, giftConfig.pace);
-    const time = base - 12 * smooth(10, 38, base) - 7 * smooth(39, 58, base)
-      + 2.5 * smooth(58, 72, base) + 8 * smooth(72, 79, base);
+    const time = sceneTime(seconds);
     if (!fallback || time < beats.opening) return time;
     return beats.opening + (time - beats.opening) * 5.3;
   }
