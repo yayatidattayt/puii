@@ -127,7 +127,8 @@ export function createLettering(scene: T.Scene, compact: boolean) {
     root.visible = time >= 52.9;
     if (!root.visible) return;
     const portrait = camera.aspect <= 1.25;
-    const depth = 6.7;
+    // Keep the blossoms ahead of the nearest meadow plants as the camera settles.
+    const depth = 4.5;
     const height = 2 * Math.tan(T.MathUtils.degToRad(camera.fov/2)) * depth;
     const width = height * camera.aspect;
     const line = width * (portrait ? .86 : .40);
