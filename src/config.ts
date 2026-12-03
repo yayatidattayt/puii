@@ -2,7 +2,7 @@ export const giftConfig = {
   recipient: 'Mampuiiii',
   get dedication() { return `For ${this.recipient} ♡`; },
   // Relative to public/. Add an authorized file and set, for example, 'audio/background.mp3'.
-  soundtrack: { source: '', start: 0, end: 0, fadeIn: 2.8, fadeOut: 5.5, climax: 50.2, volume: .56 },
+  soundtrack: { source: '', start: 0, end: 0, fadeIn: 2.8, fadeOut: 5.5, climax: 69.6, volume: .56 },
   palette: {
     midnight: '#101927',
     plum: '#21101f',
@@ -17,7 +17,7 @@ export const giftConfig = {
   particles: { formation: 2360, ambient: 115, falling: 21 },
   bouquet: {
     lilies: [
-      { x: .13, y: 1.48, z: .06, size: 1.15, tilt: [-.40, -.23, -.12] },
+      { x: .13, y: 1.48, z: .06, size: 1.19, tilt: [-.29, -.16, -.12] },
       { x: -1.10, y: .29, z: .21, size: .92, tilt: [.1, -.38, -.49] },
       { x: 1.04, y: -.44, z: .32, size: .92, tilt: [.31, .43, .24] },
     ],

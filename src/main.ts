@@ -140,7 +140,8 @@ function style(t: number, reduced: boolean) {
 
 function timeline(seconds: number, reduced: boolean) {
   if (!reduced) {
-    const time = seconds / Math.max(.2, giftConfig.pace);
+    const base = seconds / Math.max(.2, giftConfig.pace);
+    const time = base - 7 * smooth(8, 26, base) + 7 * smooth(41, beats.dedication, base);
     if (!fallback || time < beats.opening) return time;
     return beats.opening + (time - beats.opening) * 5.3;
   }
@@ -163,7 +164,7 @@ function frame(now: number) {
   const time = timeline(elapsed, reduced);
   const wasResolved = resolved;
   if (!resolved) style(time, reduced);
-  soundtrack.update(elapsed);
+  soundtrack.update();
   const ease = Math.min(.2, delta * 3);
   pointerX += (targetX - pointerX) * ease;
   pointerY += (targetY - pointerY) * ease;

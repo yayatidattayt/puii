@@ -450,8 +450,8 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
     group.add(batch);
     return batch;
   }
-  const foreground = sowGrass(true, compact ? 6800 : 11500);
-  const pasture = sowGrass(false, compact ? 7800 : 12900);
+  const foreground = sowGrass(true, compact ? 7270 : 12300);
+  const pasture = sowGrass(false, compact ? 7260 : 12000);
 
   const flowerMaterial = openingBloom(bloomTime, still);
   const nearPatches = [
@@ -459,8 +459,9 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
     [-3.97,1.73,1.1], [.31,-2.26,1.35], [3.7,-2.1,1.56], [-4.58,4.8,1.14],
     [-5.8,5.4,1.43], [-7.3,-3.68,1.54], [5.64,-5.8,1.96], [-2.62,-7.92,1.65],
     [-8.5,4.1,1.52], [5.32,1.13,1.16], [-.76,-12.5,1.4], [6.2,-8.5,1.82],
+    [-.72,8.9,.31], [.82,9.0,.29],
   ];
-  const rosePatches = [[-1.98,5.7,.63], [2.56,5.4,.48], [-3.43,3.8,.92], [2.9,1.3,1.18], [-3.55,7.3,.85],
+  const rosePatches = [[-2.39,5.48,.43], [2.56,5.4,.48], [-3.43,3.8,.92], [2.9,1.3,1.18], [-3.55,7.3,.85],
     [-5.29,3.9,1.21], [5.6,.6,1.44], [-2.8,-4.3,1.0], [3.8,-7.1,1.41], [-8.1,3.2,1.06]];
   const farPatches = Array.from({ length: 37 }, () => [random() * 58 - 30, -6 - random() * 41, 1 + random() * 3]);
   const whites = new T.Color('#f3dfd2');
@@ -478,7 +479,8 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
       const radius = (random() + random()) * .67 * spread;
       const x = px + Math.cos(angle) * radius;
       const z = pz + Math.sin(angle) * radius * 1.28;
-      const size = isRose ? .56 + random() * .48 : .32 + random() ** 1.7 * (z > 6.9 ? .30 : .60);
+      const size = isRose ? .56 + random() * .48 : z > 8.35 ? .19 + random() * .16
+        : .32 + random() ** 1.7 * (z > 6.9 ? .30 : .60);
       dummy.position.set(x, landHeight(x, z), z);
       dummy.rotation.set((random() - .5) * .32, random() * tau, (random() - .5) * .29);
       dummy.scale.setScalar(size);

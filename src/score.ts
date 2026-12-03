@@ -21,10 +21,14 @@ const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 export function createSoundtrack() {
   const settings = giftConfig.soundtrack;
+  const localRecording = import.meta.env.DEV && new URLSearchParams(location.search).get('soundtrack') === 'local';
+  const source = localRecording ? '/.qa/local-track.mp3' : settings.source;
+  const start = localRecording ? 211.5 : settings.start;
+  const fadeIn = localRecording ? 1.35 : settings.fadeIn;
   let context: AudioContext | undefined;
   let graph: Graph | undefined;
   let recording: HTMLAudioElement | undefined;
-  let fade = 0;
+  let recordingGain: GainNode | undefined;
   let muted = false;
   let enabled = false;
   let generation = 0;
@@ -51,7 +55,6 @@ export function createSoundtrack() {
     filter.connect(output);
     filter.connect(reverb).connect(wet).connect(output);
     output.connect(ctx.destination);
-    fade = 1;
     output.gain.setValueAtTime(0,ctx.currentTime);
     output.gain.linearRampToValueAtTime(muted ? 0 : settings.volume,ctx.currentTime + settings.fadeIn);
     const zero = ctx.currentTime + .075;
@@ -84,29 +87,31 @@ export function createSoundtrack() {
       }
     }
 
-    const bar = 4.1;
-    const transport = settings.climax - bar * 10;
-    const entrance = Math.max(.58, transport);
-    const pacing = Math.min(bar,(settings.climax-entrance)/10);
+    const entrance = 8.4;
+    const pacing = (settings.climax - entrance) / 11;
     voice(64, zero + 3.88, 1.6, .041, -.22, true);
     voice(71, zero + 6.23, 1.2, .035, .19, true);
     for (const [i, chord] of chords.entries()) {
       const time = zero + entrance + i * pacing;
-      const swell = i < 7 ? .48 + i*.043 : [.78,.87,.96,1,.73,.54,.43,.31,.23][i-7];
+      const swell = i < 7 ? .43 + i*.043 : [.72,.78,.83,.90,1,.69,.52,.39,.27][i-7];
       voice(chord[0],time,2.14,.17*swell,-.28,true);
       chord.slice(1).forEach((note,j) => {
         voice(note,time+.38+j*.58,1.06,.065*swell,(j-1.5)*.24,true);
         if (i >= 2) voice(note,time+.18+j*.07,pacing*.83,.024*swell,(j-1.5)*.37,false);
       });
       for (const [delay,note] of phrases[i]) {
-        voice(note,time+delay*(pacing/bar),.99,.117*swell,.14,true);
+        voice(note,time+delay*(pacing/4.1),.99,.117*swell,.14,true);
       }
       if (i === 10 || i === 11) {
         voice(chord[0]+12,time+1.75,.92,.11,.32,true);
         voice(chord[4]+12,time+.24,1.23,.041,.59,true);
       }
-      if (i === 10) voice(79, time + 1.1, 4.3, .022, -.35, false);
+      if (i === 11) voice(79, time + .15, 4.3, .024, -.35, false);
     }
+    const release = zero + 96.2;
+    voice(55, release, 3.1, .042, -.21, true);
+    voice(67, release + .7, 2.6, .025, .22, true);
+    output.gain.setTargetAtTime(0, zero + 100.5, .23);
     return { output,nodes };
   }
 
@@ -133,7 +138,6 @@ export function createSoundtrack() {
 
   async function play() {
     const currentGeneration = ++generation;
-    fade = 0;
     enabled = false;
     offsetEnd = false;
     stopScore();
@@ -141,22 +145,52 @@ export function createSoundtrack() {
       recording.pause();
       recording = undefined;
     }
-    if (settings.source) {
-      const next = new Audio(import.meta.env.BASE_URL + settings.source);
+    recordingGain?.disconnect();
+    recordingGain = undefined;
+    if (source) {
+      const next = new Audio(localRecording ? source : import.meta.env.BASE_URL + source);
       recording = next;
-      next.preload = 'none';
+      next.preload = 'metadata';
       next.volume = 0;
       next.muted = muted;
-      next.currentTime = settings.start;
+      next.currentTime = start;
+      let timeout: number | undefined;
       try {
-        await next.play();
+        const Context = window.AudioContext;
+        if (Context) {
+          context ??= new Context();
+          const gain = context.createGain();
+          gain.gain.value = 0;
+          context.createMediaElementSource(next).connect(gain).connect(context.destination);
+          recordingGain = gain;
+          next.volume = 1;
+          void context.resume().catch(() => {});
+        }
+        await Promise.race([
+          next.play(),
+          new Promise<never>((_, reject) => {
+            timeout = window.setTimeout(() => reject(new Error('Soundtrack did not start')), 4500);
+          }),
+        ]);
         if (currentGeneration !== generation) return false;
         enabled = true;
+        next.addEventListener('error', () => {
+          if (recording !== next || currentGeneration !== generation) return;
+          next.pause();
+          recordingGain?.disconnect();
+          recordingGain = undefined;
+          recording = undefined;
+          void beginScore(currentGeneration).catch(() => {});
+        }, { once: true });
         return true;
       } catch {
         next.pause();
         if (currentGeneration !== generation) return false;
         recording = undefined;
+        recordingGain?.disconnect();
+        recordingGain = undefined;
+      } finally {
+        if (timeout !== undefined) window.clearTimeout(timeout);
       }
     }
     try {
@@ -167,7 +201,7 @@ export function createSoundtrack() {
     }
   }
 
-  function update(elapsed: number) {
+  function update() {
     if (!recording || recording.paused) return;
     const end = settings.end > settings.start ? settings.end : recording.duration;
     if (recording.currentTime >= end) {
@@ -175,10 +209,12 @@ export function createSoundtrack() {
       recording.pause();
       return;
     }
-    const comingIn = settings.fadeIn > 0 ? elapsed/settings.fadeIn : 1;
-    const goingOut = settings.fadeOut > 0 && Number.isFinite(end) ? (end-recording.currentTime)/settings.fadeOut : 1;
-    fade = Math.max(0,Math.min(1,comingIn,goingOut));
-    recording.volume = settings.volume * fade;
+    const comingIn = fadeIn > 0 ? (recording.currentTime - start) / fadeIn : 1;
+    const goingOut = !localRecording && settings.fadeOut > 0 && Number.isFinite(end) ? (end-recording.currentTime)/settings.fadeOut : 1;
+    const fade = Math.max(0,Math.min(1,comingIn,goingOut));
+    const volume = settings.volume * fade;
+    if (recordingGain && context) recordingGain.gain.setTargetAtTime(volume, context.currentTime, .035);
+    else recording.volume = volume;
   }
 
   return {
@@ -198,7 +234,7 @@ export function createSoundtrack() {
       if (!enabled || resuming) return;
       if (!visible) {
         recording?.pause();
-        if (context?.state === 'running') void context.suspend().catch(() => {});
+        if (!recording && context?.state === 'running') void context.suspend().catch(() => {});
       } else {
         resuming = true;
         const resume = recording && !offsetEnd && !recording.ended ? recording.play()

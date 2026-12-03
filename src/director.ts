@@ -21,7 +21,7 @@ export function createDirector(camera: T.PerspectiveCamera) {
     const finalOffset = portrait ? -.01 : -view * aspect * .184;
     const x = T.MathUtils.lerp(-.61 + .79 * seek - (phone ? .095 * macro : 0), finalOffset, retreat);
     const macroY = phone ? 1.38 : 1.55;
-    const finalY = phone ? -.04 : portrait ? .31 : .59;
+    const finalY = phone ? -.19 : portrait ? .31 : .59;
     const focusY = T.MathUtils.lerp(T.MathUtils.lerp(-.85 + .96 * find, macroY, macro), finalY, retreat);
     const lateral = reduced ? 0 : -.82 * journey * (1 - seek) + (phone ? .53 : .93) * macro * (1 - wide) - .54 * wide * (1 - settle);
     const lift = reduced ? 0 : -.70 * journey * (1 - find) + .32 * macro + .17 * wide;

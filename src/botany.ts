@@ -56,10 +56,10 @@ function petalTexture(variant: number) {
       const vein = 3.2 * Math.cos(v * 36 + Math.sin(u * 7 + v * 4) * .64)
         + 1.7 * Math.cos(v * 96 + Math.sin(u * 10) * 1.35)
         + 10 * Math.exp(-v * v * 680);
-      const edge = smooth(.32, .94, Math.abs(v + marbling) + (u - .45) * .13);
+      const edge = smooth(.40, .97, Math.abs(v + marbling) + (u - .45) * .15);
       const ribbon = .042 * Math.cos(v * 12 + u * 16) * Math.sin(u * Math.PI);
       const pink = (1 - edge) * (.96 + ribbon - .30 * smooth(.65, 1, u)) * (.51 + .49 * smooth(.07, .34, u));
-      const green = (1 - smooth(.015, .29, u)) * (1 - .75 * edge);
+      const green = (1 - smooth(.015, .26, u)) * (1 - .75 * edge);
       const noise = grain * 4 + 1.7 * Math.cos(fiber * 2.9) + vein * (.69 - edge * .39);
       const i = (y * width + x) * 4;
       relief[i / 4] = 127 + Math.round(vein * 2.7 + 7 * Math.cos(fiber) + grain * 3.5);
@@ -124,9 +124,9 @@ function lilyMaterial(variant: number) {
       float grazing = pow(1. - clamp(abs(dot(normal, normalize(vViewPosition))),0.,1.), 2.5);
       float throatShade = smoothstep(.015, .42, vMapUv.y);
       float overlap = (1. - smoothstep(.20,.42,vMapUv.y)) * smoothstep(.15,.48,abs(vMapUv.x - .5));
-      outgoingLight *= mix(.61, 1., throatShade) * (1. - .23 * overlap);
-      outgoingLight += mix(vec3(.37, .086, .114), vec3(.32, .251, .243), edge)
-        * thinPart * (backlit * .57 + grazing * .16);
+      outgoingLight *= mix(.67, 1., throatShade) * (1. - .30 * overlap);
+      outgoingLight += mix(vec3(.39, .099, .133), vec3(.35, .267, .245), edge)
+        * thinPart * (backlit * .59 + grazing * .14);
       #include <opaque_fragment>
     `);
   };
@@ -166,7 +166,7 @@ function lilyPetal(length: number, width: number, angle: number, variation: numb
       + (folded ? .025 : .106) * body * Math.sin(u * 4.8 + variation);
     const depth = folded
       ? .032 + length * u * .87 - .085 * v * v * body
-      : length * (.43 * bow + .040 * u - (.39 + .028 * Math.sin(variation)) * u ** 6)
+      : length * (.438 * bow + .045 * u - (.351 + .025 * Math.sin(variation)) * u ** 5)
         + (.17 * v * v + .073 * v * Math.sin(u * 5.9 + variation)) * body
         - .027 * Math.abs(v) ** 7 * body
         + .022 * ripple * Math.abs(v) ** 3.1 * body

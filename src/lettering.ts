@@ -140,7 +140,7 @@ export function createLettering(scene: T.Scene, compact: boolean) {
     const height = 2 * Math.tan(T.MathUtils.degToRad(camera.fov/2)) * depth;
     const width = height * camera.aspect;
     const line = width * (portrait ? tablet ? .82 : .87 : .41);
-    center.set(width * (portrait ? 0 : -.222), height * (portrait ? tablet ? -.348 : -.263 : -.056), -depth);
+    center.set(width * (portrait ? 0 : -.222), height * (portrait ? tablet ? -.348 : -.278 : -.056), -depth);
     center.applyMatrix4(camera.matrixWorld);
     root.position.copy(center);
     root.quaternion.copy(camera.quaternion);

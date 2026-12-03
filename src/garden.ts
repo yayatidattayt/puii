@@ -224,7 +224,8 @@ export function createGarden(canvas: HTMLCanvasElement) {
       bouquetSettled = time >= beats.garden;
     }
     const swell = smooth(42, 51, time) * (1 - .56 * smooth(55, 62, time));
-    bounce.intensity = 23 + 33 * smooth(25, 33, time) - 16 * smooth(41, 56, time) + 10 * swell;
+    const dedicationLight = smooth(beats.dedication - 5, beats.dedication + 1.8, time);
+    bounce.intensity = 23 + 33 * smooth(25, 33, time) - 16 * smooth(41, 56, time) + 10 * swell + 6 * dedicationLight;
     rim.intensity = 1.46 + .28 * smooth(30, 54, time);
 
     builders.visible = !reduced && time > 14.1 && time < 30.8;

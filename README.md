@@ -23,7 +23,7 @@ The workflow in `.github/workflows/deploy.yml` builds on pushes to `main` and pu
 
 Change the recipient, pacing, palette, and bouquet arrangement in [src/config.ts](src/config.ts). Update the static title in [index.html](index.html) when you change the recipient. The original score plays by default. To use an authorized recording, place it under `public/audio/` and set the source, start and end offsets, fades, and volume in the soundtrack configuration. The official release reference is [Ka Lo Nghak Reng Ang Che by Triau Trackx](https://music.apple.com/us/song/1538738166).
 
-While running Vite in development, `await everbloomDirector.seek(35)` in the browser console shows the macro shot. Seek to 62 for the lettering in motion or 74 for the settled garden. Reload to return to the invitation.
+The public build uses the original instrumental, with its strongest chord placed as the floral dedication completes and a quiet close near 1:40. For private preview in the Vite development server, place the local MP3 at `.qa/local-track.mp3` and open the invitation with `?soundtrack=local`. This cue starts at 3:31.50 and plays through the file's natural ending. The ignored preview directory stays outside the production build.
 
 ## Credits
 
