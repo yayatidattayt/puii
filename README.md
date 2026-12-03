@@ -1,6 +1,6 @@
 # Everbloom · The Midnight Garden
 
-An interactive short film for Mampuiiii. Open the envelope to enter a moonlit meadow. Particles gather into lilies, the meadow opens around them, and modeled blossoms form the dedication. The original instrumental score crescendos during the pullback.
+An interactive short film for Mampuiiii. Open the envelope to enter a moonlit meadow. Particles gather into lilies, wildflowers open in waves across the field, and modeled blossoms trace the dedication. The original instrumental score swells during the pullback and settles as the heart takes shape.
 
 ## Run on Windows
 
@@ -23,7 +23,7 @@ The workflow in `.github/workflows/deploy.yml` builds on pushes to `main` and pu
 
 Change the recipient, pacing, palette, and bouquet arrangement in [src/config.ts](src/config.ts). Update the static title in [index.html](index.html) when you change the recipient. The original score plays by default. To use an authorized recording, place it under `public/audio/` and set the source, start and end offsets, fades, and volume in the soundtrack configuration. The official release reference is [Ka Lo Nghak Reng Ang Che by Triau Trackx](https://music.apple.com/us/song/1538738166).
 
-While running Vite in development, `await everbloomDirector.seek(35)` in the browser console shows the macro shot. Seek to 64 for the settled garden. Reload to return to the invitation.
+While running Vite in development, `await everbloomDirector.seek(35)` in the browser console shows the macro shot. Seek to 62 for the lettering in motion or 74 for the settled garden. Reload to return to the invitation.
 
 ## Credits
 

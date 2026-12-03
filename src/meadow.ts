@@ -27,21 +27,21 @@ const skyFragment = /* glsl */ `
   }
   float ridge(float x, float layer) {
     float k = layer * 3.73;
-    float base = noise(vec2(x * (1.28 + layer*.17),k));
-    float middle = noise(vec2(x * 4.1,k + 7.)) - .5;
-    float fine = noise(vec2(x * 13.5,k + 3.)) - .5;
-    return base * .195 + middle * .044 + fine * .017;
+    float base = noise(vec2(x * (1.38 + layer*.14),k));
+    float middle = noise(vec2(x * 4.7,k + 7.)) - .5;
+    float fine = noise(vec2(x * 21.5,k + 3.)) - .5;
+    return base * .157 + middle * .057 + fine * .012;
   }
   void main() {
     vec2 uv = uvScreen;
     float portrait = 1.-step(1.25, aspect);
-    vec2 moonCenter = vec2(mix(.254,.745,portrait) - pan*.018, .735 + elevation*.032);
+    vec2 moonCenter = vec2(mix(.251,.758,portrait) - pan*.018, mix(.751,.782,portrait) + elevation*.028);
     vec2 moonDelta = (uv - moonCenter) * vec2(aspect,1.);
     float d = length(moonDelta);
     float skyY = clamp((uv.y - .20) / .8, 0.,1.);
-    vec3 color = mix(vec3(.111,.152,.198), vec3(.013,.023,.051), pow(skyY,.65));
-    float glow = exp(-d * 8.6);
-    color += vec3(.117,.148,.164) * glow * .41;
+    vec3 color = mix(vec3(.093,.134,.193), vec3(.009,.015,.039), pow(skyY,.68));
+    float glow = exp(-d * 10.1);
+    color += vec3(.104,.133,.174) * glow * .34;
     float grain = noise(vec2(uv.x * aspect, uv.y) * 480.) - .5;
     float skyCloud = smoothstep(.53,.86,noise(vec2(uv.x*aspect*3.7, uv.y*14.)+vec2(time*.003,1.7)));
     color += vec3(.101,.131,.152) * skyCloud * (1.-skyY) * .18;
@@ -49,33 +49,37 @@ const skyFragment = /* glsl */ `
     vec2 cell = floor(st);
     float rnd = hash(cell);
     vec2 pos = .23 + vec2(hash(cell+5.), hash(cell+11.))*.54;
-    float star = (1.-smoothstep(.028,.125,distance(fract(st),pos))) * step(.969,rnd);
-    color += vec3(.59,.69,.81) * star * (1.-.5*glow) * (.2+.8*hash(cell+8.)) * smoothstep(.42,.83,uv.y);
-    float moonRadius = mix(.032,.030,portrait);
-    float disk = 1. - smoothstep(moonRadius*.975, moonRadius, d);
-    vec2 lunarUv = moonDelta / (moonRadius*2.) * .899 + .5;
-    vec3 lunar = texture2D(moon,lunarUv).rgb;
-    float maria = noise(lunarUv*4.)*.38+noise(lunarUv*11.)*.24;
-    vec3 moonLight = mix(vec3(.92,.91,.85) * (.54 + maria), min(vec3(1.), lunar * 1.48 + .024), moonReady);
-    color = mix(color, moonLight * vec3(.94,.97,1.), disk);
+    float star = (1.-smoothstep(.023,.117,distance(fract(st),pos))) * step(.973,rnd);
+    color += vec3(.49,.61,.79) * star * (1.-.66*glow) * (.2+.8*hash(cell+8.)) * smoothstep(.44,.86,uv.y);
+    float moonRadius = mix(.030,.0265,portrait);
+    if (d < moonRadius) {
+      float disk = 1. - smoothstep(moonRadius*.968, moonRadius, d);
+      vec2 lunarUv = moonDelta / (moonRadius*2.) * .899 + .5;
+      vec3 lunar = texture2D(moon,lunarUv).rgb;
+      float maria = noise(lunarUv*4.)*.38+noise(lunarUv*11.)*.24;
+      vec3 moonLight = mix(vec3(.92,.91,.85) * (.54 + maria), min(vec3(1.), lunar * 1.40 + .021), moonReady);
+      color = mix(color, moonLight * vec3(.95,.98,1.), disk);
+    }
     float x = (uv.x - .5) * max(.94,aspect);
-    float horizon = mix(.489,.476,portrait) + elevation*.047;
-    for (int i = 0; i < 5; i++) {
+    float horizon = mix(.509,.493,portrait) + elevation*.041;
+    for (int i = 0; i < 5 && uv.y < .72; i++) {
       float layer = float(i);
-      float n = (x + pan*(.054+layer*.028)) + layer*.51;
-      float shape = horizon - layer*.043 + ridge(n,layer);
-      float edge = 1.-smoothstep(shape-.0013,shape+.0013,uv.y);
-      vec3 hill = mix(vec3(.098,.133,.169), vec3(.016,.034,.041), layer*.25);
-      float mist = exp(-max(0.,shape-uv.y)*22.);
-      hill += vec3(.029,.035,.043) * mist * (1.-layer*.11);
-      hill += (noise(vec2(n*38.,uv.y*22.) + layer) - .5) * (.012+layer*.0014);
+      float n = (x + pan*(.061+layer*.029)) + layer*.64;
+      float shape = horizon - layer*.037 + ridge(n,layer);
+      if (uv.y > shape + .002) continue;
+      float edge = 1.-smoothstep(shape-.0011,shape+.0014,uv.y);
+      vec3 hill = mix(vec3(.076,.116,.161), vec3(.014,.035,.040), layer*.25);
+      float valley = exp(-abs(uv.y - shape + .072) * 16.5);
+      float folds = noise(vec2(n*9.5 + (uv.y-shape)*4., layer+2.5));
+      hill += vec3(.032,.044,.053) * valley * (.48 + .51*folds) * (1.-layer*.12);
+      hill += (noise(vec2(n*38.+uv.y*12.,uv.y*24.) + layer) - .5) * (.012+layer*.0018);
       color = mix(color,hill,edge);
     }
-    float fogY = uv.y - mix(.488,.49,portrait) - elevation*.047;
+    float fogY = uv.y - mix(.494,.50,portrait) - elevation*.047;
     float mistNoise = noise(vec2(uv.x*aspect*5. + time*.017,uv.y*78.))*.8 + noise(vec2(uv.x*aspect*13.,uv.y*104.))*.2;
     float lowMist = exp(-fogY*fogY*480.) * (.19+.36*mistNoise);
-    color = mix(color,vec3(.144,.176,.196),lowMist*.25);
-    color += grain*.007;
+    color = mix(color,vec3(.129,.178,.214),lowMist*.32);
+    color += grain*.0052;
     float vignette = 1.-smoothstep(.24,.85,length((uv-.5)*vec2(1.,.77)))*.55;
     gl_FragColor = vec4(color*vignette,revealed);
     #include <colorspace_fragment>
@@ -128,85 +132,114 @@ function landscape() {
   ground.translate(0, 0, -23);
   const coords = ground.attributes.position;
   const colors = new Float32Array(coords.count * 3);
-  const moss = new T.Color('#263d32');
-  const shadow = new T.Color('#111e1d');
-  const soil = new T.Color('#483832');
+  const moss = new T.Color('#354d3e');
+  const shadow = new T.Color('#142426');
+  const soil = new T.Color('#3c3a31');
   const color = new T.Color();
   for (let i = 0; i < coords.count; i++) {
     const x = coords.getX(i);
     const z = coords.getZ(i);
     const height = landHeight(x, z);
     coords.setY(i, height);
-    const variation = Math.sin(x * .34 + z * .59) * Math.sin(z * .42) * .21;
-    const clearing = Math.exp(-((x + .8 - .21 * z) ** 2 * .48)) * .26;
-    color.copy(shadow).lerp(moss, .51 + variation).lerp(soil, clearing);
+    const variation = Math.sin(x * .48 + z * .69) * Math.sin(z * .52) * .22;
+    const clearing = Math.exp(-((x + .61 - .21 * z - .41 * Math.sin(z * .21)) ** 2 * .36)) * .32;
+    const cover = Math.sin(x * 1.38 - z * .73) * Math.sin(z * 1.2 + x * .34) * .071;
+    color.copy(shadow).lerp(moss, .57 + variation + cover).lerp(soil, clearing);
     color.toArray(colors, i * 3);
   }
   ground.setAttribute('color', new T.BufferAttribute(colors, 3));
   ground.computeVertexNormals();
-  return new T.Mesh(ground, new T.MeshLambertMaterial({ vertexColors: true, emissive: '#0c151a', emissiveIntensity: .26 }));
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 128;
+  const ctx = tile.getContext('2d')!;
+  const patches = randomSequence(193);
+  ctx.fillStyle = '#dce3d7';
+  ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 2400; i++) {
+    ctx.fillStyle = i % 3 === 0 ? '#eff5e838' : '#465a4c30';
+    const size = .42 + patches() ** 2 * 2.35;
+    ctx.fillRect(patches() * 128, patches() * 128, size * 1.42, size);
+  }
+  const map = new T.CanvasTexture(tile);
+  map.colorSpace = T.SRGBColorSpace;
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(45, 45);
+  map.anisotropy = 2;
+  return new T.Mesh(ground, new T.MeshLambertMaterial({ map, vertexColors: true, emissive: '#101c20', emissiveIntensity: .32 }));
 }
 
 function groundMist(scene: T.Scene) {
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { time: { value: 0 }, light: { value: 0 } },
-    vertexShader: 'varying vec2 positionOnMist; void main(){ positionOnMist=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    vertexShader: `
+      varying vec2 positionOnMist;
+      varying vec2 mistWorld;
+      void main(){
+        positionOnMist=uv;
+        mistWorld=(modelMatrix*vec4(position,1.)).xz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
     fragmentShader: /* glsl */ `
       varying vec2 positionOnMist;
+      varying vec2 mistWorld;
       uniform float time;
       uniform float light;
       void main(){
         vec2 p=positionOnMist;
-        float knots=sin(p.x*31.-time*.14)*.14+sin(p.x*81.+p.y*9.+time*.18)*.10;
-        float center=.37+knots*.23;
-        float height=(p.y-center)*6.2;
+        float knots=sin(mistWorld.x*.65+mistWorld.y*.23-time*.11)*.21+sin(p.x*57.+p.y*9.+time*.17)*.09;
+        float center=.39+knots*.31;
+        float height=(p.y-center)*5.45;
         float brush=exp(-height*height);
         float sides=smoothstep(0.,.31,p.x)*(1.-smoothstep(.64,1.,p.x));
-        float broken=smoothstep(.14,.76,.46+sin(p.x*15.-time*.13)*.24+knots);
-        gl_FragColor=vec4(.111,.156,.177,brush*sides*(.21+.63*broken)*light);
+        float broken=smoothstep(.14,.76,.46+sin(mistWorld.x*.36-mistWorld.y*.10-time*.105)*.24+knots);
+        gl_FragColor=vec4(.108,.158,.197,brush*sides*(.16+.61*broken)*light);
         #include <colorspace_fragment>
       }`,
   });
   const layers = new T.Group();
-  for (const [x,z,w,h] of [[1.5,-16,40,1.65],[-5,-8,21,.96],[5,-33,75,2.8]]) {
+  for (const [x,z,w,h,angle] of [[2,-17,44,1.78,.06],[-5,-7,23,.92,-.12],[5,-31,70,2.7,.03],[-1.6,-3,13,.55,.20]]) {
     const sheet = new T.Mesh(new T.PlaneGeometry(w,h),material);
     sheet.position.set(x,landHeight(x,z)+h*.47,z);
+    sheet.rotation.y = angle;
     layers.add(sheet);
   }
   scene.add(layers);
   return (time: number, reduced: boolean) => {
     layers.visible = time > 12.4;
-    material.uniforms.light.value = smooth(12.4,18.8,time) * (.14 + .13 * smooth(39,53,time));
+    material.uniforms.light.value = smooth(12.4,18.8,time) * (.12 + .14 * smooth(39,55,time));
     material.uniforms.time.value = reduced ? 0 : time;
   };
 }
 
-function grassBlade() {
+function grassBlade(detailed: boolean) {
   const geometry = new T.BufferGeometry();
   const positions: number[] = [];
   const uv: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
-  const dark = new T.Color('#4b5f4b');
-  const light = new T.Color('#aabc99');
-  for (let j = 0; j < 3; j++) {
-    const angle = j * tau / 3 + .33;
+  const dark = new T.Color('#536a4b');
+  const light = new T.Color('#b5caa2');
+  const bladeCount = detailed ? 3 : 2;
+  const segments = detailed ? 4 : 2;
+  const tint = new T.Color();
+  for (let j = 0; j < bladeCount; j++) {
+    const angle = j * tau / bladeCount + .33;
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
     const height = [1, .7, .84][j];
-    for (let i = 0; i <= 4; i++) {
-      const u = i / 4;
-      const bending = .44 * u * u;
-      const width = .043 * (1 - u ** 1.16) + .0016;
+    for (let i = 0; i <= segments; i++) {
+      const u = i / segments;
+      const bending = (.37 + j * .083) * u ** 2.3;
+      const width = (detailed ? .036 : .052) * (1 - u ** 1.28) + .0012;
       for (const sign of [-1, 1]) {
         positions.push(dx * bending - dz * width * sign, height * u, dz * bending + dx * width * sign);
         uv.push(sign > 0 ? 1 : 0, u);
-        const color = dark.clone().lerp(light, u ** .55 * .81);
-        colors.push(color.r, color.g, color.b);
+        tint.copy(dark).lerp(light, u ** .61 * (.70 + j * .066));
+        colors.push(tint.r, tint.g, tint.b);
       }
-      const k = j * 10 + i * 2;
-      if (i < 4) indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+      const k = (j * (segments + 1) + i) * 2;
+      if (i < segments) indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
     }
   }
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
@@ -225,8 +258,9 @@ function windMaterial(time: { value: number }) {
       '#include <begin_vertex>',
       `#include <begin_vertex>
       vec3 root = instanceMatrix[3].xyz;
-      transformed.x += sin(windTime * 1.17 + root.x * .73 + root.z * .28) * uv.y * uv.y * .162;
-      transformed.z += sin(windTime * 1.43 + root.z * .51) * uv.y * uv.y * .12;`,
+      float breeze = .11 + .07 * sin(windTime * .52 - root.z * .28 + root.x * .14);
+      transformed.x += sin(windTime * 1.12 + root.x * .74 + root.z * .25) * uv.y * uv.y * breeze;
+      transformed.z += sin(windTime * 1.38 + root.z * .48) * uv.y * uv.y * (breeze * .82);`,
     );
   };
   return material;
@@ -286,7 +320,7 @@ function wildflowerShape(rose: boolean) {
       for (let i = 0; i < count; i++) {
         const a = i / count * tau + tier * .7 + Math.sin(i * 65) * .16;
         const piece = roseTepal(tier,a,i * 4.3 + tier);
-        paint(piece, tier < 2 ? '#c4858d' : '#ad6c7a', tier < 2 ? '#efc2b7' : '#d9989b');
+        paint(piece, tier < 2 ? '#bf8389' : '#aa6a78', tier < 2 ? '#f5d2c4' : '#dfaaa9');
         piece.dispose();
       }
     }
@@ -306,7 +340,7 @@ function wildflowerShape(rose: boolean) {
       piece.rotateX(-.24);
       piece.rotateY(a);
       piece.translate(Math.sin(a)*.113,.94,Math.cos(a)*.113);
-      paint(piece, '#957292', '#e0c4cd');
+      paint(piece, '#a685a4', '#f1e2db');
     }
     const eye = petal.clone();
     eye.scale(.068,.041,.068);
@@ -320,85 +354,159 @@ function wildflowerShape(rose: boolean) {
   return merged;
 }
 
-type Plant = { x: number; y: number; z: number; angle: number; size: number; at: number };
+function distantBloom() {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const triangles: number[] = [];
+  const petal = new T.Color('#ddd3df');
+  const eye = new T.Color('#d7bc89');
+  const stalk = new T.Color('#688057');
+  function put(x: number, y: number, z: number, c: T.Color) {
+    positions.push(x, y, z);
+    colors.push(c.r, c.g, c.b);
+  }
+  for (let i = 0; i < 5; i++) {
+    const angle = i * tau / 5;
+    const dx = Math.cos(angle);
+    const dz = Math.sin(angle);
+    const vertex = positions.length / 3;
+    put(dx * .034, .79, dz * .034, eye);
+    put(dx * .134 - dz * .096, .84, dz * .134 + dx * .096, petal);
+    put(dx * .219, .89, dz * .219, petal);
+    put(dx * .134 + dz * .096, .84, dz * .134 - dx * .096, petal);
+    triangles.push(vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3);
+  }
+  const start = positions.length / 3;
+  put(-.021, 0, 0, stalk);
+  put(.021, 0, 0, stalk);
+  put(0, .82, 0, stalk);
+  put(0, 0, -.021, stalk);
+  put(0, 0, .021, stalk);
+  triangles.push(start, start + 1, start + 2, start + 3, start + 4, start + 2);
+  const geometry = new T.BufferGeometry();
+  geometry.setIndex(triangles);
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function openingBloom(time: { value: number }, still: { value: number }) {
+  const material = new T.MeshLambertMaterial({
+    vertexColors: true, side: T.DoubleSide, emissive: '#392638', emissiveIntensity: .22,
+  });
+  material.onBeforeCompile = shader => {
+    shader.uniforms.meadowTime = time;
+    shader.uniforms.stillMeadow = still;
+    shader.vertexShader = 'attribute float opensAt; uniform float meadowTime; uniform float stillMeadow;\n'
+      + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 stemRoot = instanceMatrix[3].xyz;
+        float opens = mix(smoothstep(opensAt, opensAt + 4.55, meadowTime), 1., stillMeadow);
+        float stemTop = transformed.y * transformed.y;
+        transformed.xz += vec2(sin(meadowTime * 1.05 + stemRoot.x * .64 + stemRoot.z * .23),
+          cos(meadowTime * 1.33 - stemRoot.z * .41)) * stemTop * .075 * (1. - stillMeadow);
+        transformed *= opens;`);
+  };
+  return material;
+}
+
 export function createMeadow(scene: T.Scene, compact: boolean) {
   const random = randomSequence(86201);
   const wind = { value: 0 };
+  const bloomTime = { value: 0 };
+  const still = { value: 0 };
   const sky = moonlitSky(scene);
   const mist = groundMist(scene);
   const group = new T.Group();
   const soil = landscape();
   group.add(soil);
   scene.add(group);
-  const count = compact ? 4800 : 11000;
-  const meadow = new T.InstancedMesh(grassBlade(), windMaterial(wind), count);
   const dummy = new T.Object3D();
   const color = new T.Color();
-  for (let i = 0; i < count; i++) {
-    const near = i < count * .59;
-    const z = near ? 12 - random() * 28 : 5 - random() * 62;
-    const x = (random() - .5) * (near ? 30 : 80);
-    const clumps = .67 + Math.sin(x * 1.31 + z * 1.12) * Math.cos(z * .79) * .33;
-    const meadowPath = 1 - Math.exp(-((x + .56 - z * .18) ** 2) * .44);
-    const height = (.16 + .76 * random() ** 2) * (.68 + clumps * .58) * (.25 + meadowPath * .75);
-    dummy.position.set(x, landHeight(x,z) - .025, z);
-    dummy.rotation.set(0, random() * tau, 0);
-    dummy.scale.set(height * (.63 + random() * .46), height, height);
-    dummy.updateMatrix();
-    meadow.setMatrixAt(i, dummy.matrix);
-    color.setHSL(.26 + random() * .07, .19 + random() * .14, .39 + random() * .27);
-    meadow.setColorAt(i,color);
-  }
-  group.add(meadow);
-
-  const flowerMaterial = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .89, emissive: '#362135', emissiveIntensity: .13 });
-  const wild = new T.InstancedMesh(wildflowerShape(false), flowerMaterial, compact ? 310 : 660);
-  const roses = new T.InstancedMesh(wildflowerShape(true), flowerMaterial, compact ? 21 : 38);
-  group.add(wild, roses);
-  const patches = Array.from({ length: 31 }, () => ({ x: (random() - .5) * 48, z: 9 - random() * 55 }));
-  const plantList = (mesh: T.InstancedMesh, isRose: boolean) => Array.from({ length: mesh.count }, (_, i) => {
-    const patch = patches[i % patches.length];
-    const z = isRose ? 5.8 - random() * 17.6 : patch.z + (random() - .5) * 4.6;
-    const wide = isRose ? 15 : 5.5;
-    let x = (isRose ? 0 : patch.x) + (random() - .5) * wide;
-    if (isRose && Math.abs(x) < 1.65) x += x < 0 ? -1.7 : 1.7;
-    const y = landHeight(x,z);
-    color.setHSL(isRose ? .95 + random() * .045 : .80 + random() * .19, .20 + random() * .27, .62 + random() * .33);
-    mesh.setColorAt(i,color);
-    return { x, y, z, angle: random() * tau, size: (isRose ? .60 : .29) + random() * (isRose ? .46 : .53), at: 37.8 + Math.min(12.3,Math.hypot(x * .69,z * .47) * .61) + random() * 1.9 };
-  });
-  const wildPlants = plantList(wild, false);
-  const rosePlants = plantList(roses, true);
-  for (const mesh of [wild,roses]) {
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-  }
-
-  function plant(mesh: T.InstancedMesh, points: Plant[], time: number) {
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i];
-      const bloom = smooth(p.at, p.at + 5.3, time);
-      dummy.position.set(p.x,p.y,p.z);
-      dummy.rotation.set(Math.sin(p.angle + time*.34) * .051,p.angle,Math.sin(p.angle - time*.51) * .075);
-      dummy.scale.set(p.size * bloom,p.size * bloom,p.size * bloom);
+  const grass = windMaterial(wind);
+  function sowGrass(detailed: boolean, count: number) {
+    const batch = new T.InstancedMesh(grassBlade(detailed), grass, count);
+    for (let i = 0; i < count; i++) {
+      const z = detailed ? 11.4 - random() * 25 : 4.8 - random() * 63;
+      const corridor = detailed ? 23 + Math.max(0, -z) * .72 : 66 + Math.max(0, -z) * .23;
+      const x = (random() - .5) * corridor - 1.2;
+      const clump = .64 + Math.sin(x * .56 + z * .61) * Math.cos(z * .50 - x * .28) * .36;
+      const clear = 1 - Math.exp(-((x + .61 - z * .18 - .44 * Math.sin(z * .24)) ** 2) * .48);
+      const height = (.17 + .71 * random() ** 1.9) * (.57 + clump * .57) * (.49 + clear * .51);
+      dummy.position.set(x, landHeight(x, z) - .019, z);
+      dummy.rotation.set(0, random() * tau, 0);
+      dummy.scale.set(height * (.66 + random() * .57), height, height);
       dummy.updateMatrix();
-      mesh.setMatrixAt(i,dummy.matrix);
+      batch.setMatrixAt(i, dummy.matrix);
+      color.setHSL(.227 + random() * .106, .18 + random() * .23, .37 + random() * .29 + clump * .08);
+      batch.setColorAt(i, color);
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    group.add(batch);
+    return batch;
   }
-  let lastPlants = -1;
-  return (time: number, visibility: number, aspect: number, pan: number, elevation: number, reduced: boolean) => {
-    sky(time, visibility, aspect, pan, elevation);
-    mist(time,reduced);
-    group.visible = time > 13.1;
-    if (!group.visible) return;
-    wind.value = reduced ? 0 : time;
-    wild.visible = roses.visible = time > 37.8;
-    if (wild.visible && (Math.abs(time - lastPlants) > .092 || lastPlants < 0)) {
-      const plantTime = reduced ? 61 : time;
-      plant(wild, wildPlants, plantTime);
-      plant(roses, rosePlants, plantTime);
-      lastPlants = time;
+  const foreground = sowGrass(true, compact ? 5650 : 9400);
+  const pasture = sowGrass(false, compact ? 6900 : 11100);
+
+  const flowerMaterial = openingBloom(bloomTime, still);
+  const nearPatches = [
+    [-1.21,8.24,.65], [1.24,8.0,.55], [-2.27,5.01,.77], [1.8,4.23,1.07],
+    [-3.97,1.73,1.1], [.31,-2.26,1.35], [3.7,-2.1,1.56], [-4.58,4.8,1.14],
+    [-5.8,5.4,1.43], [-7.3,-3.68,1.54], [5.64,-5.8,1.96], [-2.62,-7.92,1.65],
+    [-8.5,4.1,1.52], [5.32,1.13,1.16], [-.76,-12.5,1.4], [6.2,-8.5,1.82],
+  ];
+  const rosePatches = [[-1.98,5.7,.63], [1.96,5.4,.58], [-3.43,3.8,.92], [2.9,1.3,1.18],
+    [-5.29,3.9,1.21], [5.6,.6,1.44], [-2.8,-4.3,1.0], [3.8,-7.1,1.41], [-8.1,3.2,1.06]];
+  const farPatches = Array.from({ length: 37 }, () => [random() * 58 - 30, -6 - random() * 41, 1 + random() * 3]);
+  const whites = new T.Color('#f3dfd2');
+  const mauve = new T.Color('#aa8fbf');
+  const rose = new T.Color('#e2a7af');
+  const ivory = new T.Color('#e7d3af');
+  const swatches = [mauve, whites, rose, ivory];
+  function sowFlowers(geometry: T.BufferGeometry, patches: number[][], count: number, isRose = false) {
+    const bed = new T.InstancedMesh(geometry, flowerMaterial, count);
+    const bloomStarts = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const patchIndex = i % patches.length;
+      const [px, pz, spread] = patches[patchIndex];
+      const angle = random() * tau;
+      const radius = (random() + random()) * .67 * spread;
+      const x = px + Math.cos(angle) * radius;
+      const z = pz + Math.sin(angle) * radius * 1.28;
+      const size = isRose ? .56 + random() * .48 : .32 + random() ** 1.7 * (z > 6.9 ? .30 : .60);
+      dummy.position.set(x, landHeight(x, z), z);
+      dummy.rotation.set((random() - .5) * .32, random() * tau, (random() - .5) * .29);
+      dummy.scale.setScalar(size);
+      dummy.updateMatrix();
+      bed.setMatrixAt(i, dummy.matrix);
+      const swatch = isRose ? rose : swatches[patchIndex % swatches.length];
+      color.copy(swatch).lerp(whites, random() * .52).multiplyScalar(.66 + random() * .34);
+      bed.setColorAt(i, color);
+      bloomStarts[i] = 39.0 + Math.min(12.9, Math.hypot(x * .86, z * .79) ** .77 * 1.42) + random() * 2.35;
     }
+    geometry.setAttribute('opensAt', new T.InstancedBufferAttribute(bloomStarts, 1));
+    group.add(bed);
+    return bed;
+  }
+  const wild = sowFlowers(wildflowerShape(false), nearPatches, compact ? 355 : 540);
+  const distant = sowFlowers(distantBloom(), farPatches, compact ? 815 : 1370);
+  const roses = sowFlowers(wildflowerShape(true), rosePatches, compact ? 38 : 58, true);
+  return {
+    update(time: number, visibility: number, aspect: number, pan: number, elevation: number, reduced: boolean) {
+      sky(time, visibility, aspect, pan, elevation);
+      mist(time, reduced);
+      group.visible = time > 13.1;
+      if (!group.visible) return;
+      wind.value = reduced ? 0 : time;
+      bloomTime.value = time;
+      still.value = Number(reduced);
+      wild.visible = roses.visible = distant.visible = time > 38.95;
+    },
+    reduceDetail() {
+      foreground.count = Math.floor(foreground.count * .68);
+      pasture.count = Math.floor(pasture.count * .60);
+      wild.count = Math.floor(wild.count * .66);
+      distant.count = Math.floor(distant.count * .55);
+      roses.count = Math.floor(roses.count * .75);
+    },
   };
 }

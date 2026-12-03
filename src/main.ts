@@ -101,7 +101,7 @@ function style(t: number, reduced: boolean) {
   const approach = smooth(2.8, 7.62, t);
   const burn = smooth(5.35, 7.41, t);
   const backdrop = 1 - smooth(reduced ? 4.2 : 7.14, beats.opening, t);
-  const ink = smooth(58.9, beats.dedication + .48, t);
+  const ink = smooth(beats.dedication - .29, beats.dedication + .95, t);
   const aperture = smooth(4.04, 7.63, t);
   gift.toggleAttribute('data-passage', t >= 4.04 && t < beats.opening && !reduced);
 

@@ -276,7 +276,7 @@ button:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
 .flourish i:nth-child(2) { width: 4px; height: 4px; background: #dda99a; transform: rotate(45deg); }
 .controls {
   position: absolute;
-  right: max(clamp(22px, 4.3vw, 62px), env(safe-area-inset-right));
+  right: max(clamp(22px, 4.3vw, 62px), calc(env(safe-area-inset-right) + 12px));
   bottom: max(clamp(22px, 4.3vw, 62px), calc(env(safe-area-inset-bottom) + 18px));
   z-index: 6;
   display: flex;
@@ -306,6 +306,14 @@ button:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
   .dedication { inset: auto 9% max(15%, calc(env(safe-area-inset-bottom) + 80px)); width: auto; transform: translateY(var(--ink-y, 8px)); }
   .dedication h1 { font-size: clamp(2.65rem, 10.5vw, 5.7rem); }
   .flourish { margin-top: .45rem; }
+}
+@media (max-aspect-ratio: 63/100) {
+  .controls {
+    right: max(16px, calc(env(safe-area-inset-right) + 12px));
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+    gap: 9px;
+  }
+  .controls button { width: 48px; height: 48px; }
 }
 @media (max-width: 360px) { .invite-button { width: 80vw; } }
 @media (max-height: 420px) and (orientation: landscape) {

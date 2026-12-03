@@ -123,22 +123,22 @@ export function createGarden(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.075;
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(38, 1, .10, 130);
-  scene.fog = new T.FogExp2('#202f3d', .022);
+  scene.fog = new T.FogExp2('#243747', .023);
   const director = createDirector(camera);
   const meadow = createMeadow(scene,compact);
   const lettering = createLettering(scene,compact);
   const { group, samples, update } = createBouquet(compact);
   scene.add(group);
-  const sky = new T.HemisphereLight('#afc7df', '#2b2735', 1.11);
-  const key = new T.DirectionalLight('#dae9ff', 1.22);
-  const rim = new T.DirectionalLight('#bdcfe7', 1.42);
-  const bounce = new T.SpotLight('#ffe4c6', 34, 16, .58, .82, 2);
-  key.position.set(-5, 5, 3);
-  rim.position.set(-4, 5, -7);
-  bounce.position.set(3.1, 4.0, 5.2);
+  const sky = new T.HemisphereLight('#b8cee6', '#302630', 1.01);
+  const key = new T.DirectionalLight('#d8e8ff', 1.35);
+  const rim = new T.DirectionalLight('#ccd9ec', 1.52);
+  const bounce = new T.SpotLight('#ffe2c4', 34, 16, .60, .93, 2);
+  key.position.set(-5, 6, 3.1);
+  rim.position.set(-4.8, 6.1, -6.2);
+  bounce.position.set(3.8, 3.5, 5.5);
   bounce.target.position.set(.1, 1.25, 0);
   scene.add(sky, key, rim, bounce, bounce.target);
 
@@ -203,8 +203,9 @@ export function createGarden(canvas: HTMLCanvasElement) {
       slow += delta > .031 ? delta : 0;
       if (measured > 2.4) {
         adjusted = true;
-        if (slow / measured > .57 && ratio > 1) {
-          ratio = Math.max(1, ratio * .72);
+        if (slow / measured > .57) {
+          ratio = Math.max(.75, ratio * .74);
+          meadow.reduceDetail();
           builders.geometry.setDrawRange(0, Math.floor(builders.geometry.attributes.position.count * .72));
           haze.geometry.setDrawRange(0, Math.floor(haze.geometry.attributes.position.count * .8));
           resize();
@@ -212,18 +213,19 @@ export function createGarden(canvas: HTMLCanvasElement) {
       }
     }
     const { pan, elevation } = director(time, aspect, reduced, pointerX, pointerY);
-    meadow(time, smooth(7.1, 13.2, time), aspect, pan, elevation, reduced);
+    meadow.update(time, smooth(7.1, 13.2, time), aspect, pan, elevation, reduced);
     lettering(time, camera, reduced);
 
     const spring = reduced ? 0 : smooth(26, 35.5, time);
     group.rotation.set(Math.sin(time * .44) * .015 * spring, Math.sin(time * .29) * .027 * spring, Math.sin(time * .59) * .009 * spring);
     group.position.x = Math.sin(time * .59) * .021 * spring;
-    if (time < beats.dedication || !bouquetSettled) {
+    if (time < beats.garden || !bouquetSettled) {
       update(time);
-      bouquetSettled = time >= beats.dedication;
+      bouquetSettled = time >= beats.garden;
     }
-    bounce.intensity = 24 + 25 * smooth(25, 33, time) - 9 * smooth(41, 56, time);
-    rim.intensity = 1.29 + .24 * smooth(30, 54, time);
+    const swell = smooth(42, 51, time) * (1 - .56 * smooth(55, 62, time));
+    bounce.intensity = 22 + 27 * smooth(25, 33, time) - 12 * smooth(41, 56, time) + 8 * swell;
+    rim.intensity = 1.46 + .28 * smooth(30, 54, time);
 
     builders.visible = !reduced && time > 14.1 && time < 30.8;
     haze.visible = !reduced;
@@ -251,9 +253,10 @@ export function createGarden(canvas: HTMLCanvasElement) {
   }
 
   // Compile while the envelope is still on screen so the first visible frame can render immediately.
-  update(64);
-  meadow(64, 1, aspect, 0, 0, false);
-  lettering(64, camera, false);
+  const completed = beats.dedication + 2;
+  update(completed);
+  meadow.update(completed, 1, aspect, 0, 0, false);
+  lettering(completed, camera, false);
   builders.visible = haze.visible = drift.visible = portal.visible = true;
   renderer.compile(scene, camera);
   update(23.6);

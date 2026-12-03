@@ -4,7 +4,7 @@ const chords = [
   [40,52,55,59,66], [36,48,55,59,64], [47,55,59,62,67], [38,50,57,60,64],
   [45,52,57,60,67], [36,52,55,60,64], [43,50,55,59,66], [38,50,54,57,62],
   [40,52,55,59,67], [36,48,55,60,66], [43,55,59,62,69], [38,50,57,62,66],
-  [36,48,55,59,64], [43,50,55,59,67],
+  [36,48,55,59,64], [43,50,55,59,67], [40,52,55,59,66], [43,50,55,57,59],
 ];
 const phrases = [
   [[.31,71],[2.0,67]], [[.67,64],[2.5,66]], [[.22,67],[1.28,71],[2.64,74]],
@@ -13,6 +13,7 @@ const phrases = [
   [[.28,69],[1.18,66],[2.60,64]], [[.03,71],[.84,74],[1.72,79],[3.0,78]],
   [[.10,76],[1.04,74],[2.28,71]], [[0,74],[.8,79],[1.74,81],[2.78,78]],
   [[.20,76],[1.54,74],[2.63,69]], [[.28,71],[1.58,67],[2.62,64]], [[.11,67],[1.36,71],[2.8,67]],
+  [[.32,71],[1.72,66]], [[.28,67],[2.74,71]],
 ];
 
 type Graph = { output: GainNode; nodes: AudioScheduledSourceNode[] };
@@ -87,9 +88,11 @@ export function createSoundtrack() {
     const transport = settings.climax - bar * 10;
     const entrance = Math.max(.58, transport);
     const pacing = Math.min(bar,(settings.climax-entrance)/10);
+    voice(64, zero + 3.88, 1.6, .041, -.22, true);
+    voice(71, zero + 6.23, 1.2, .035, .19, true);
     for (const [i, chord] of chords.entries()) {
       const time = zero + entrance + i * pacing;
-      const swell = i < 7 ? .48 + i*.043 : [.78,.87,.96,1,.71,.49,.33][i-7];
+      const swell = i < 7 ? .48 + i*.043 : [.78,.87,.96,1,.73,.54,.43,.31,.23][i-7];
       voice(chord[0],time,2.14,.17*swell,-.28,true);
       chord.slice(1).forEach((note,j) => {
         voice(note,time+.38+j*.58,1.06,.065*swell,(j-1.5)*.24,true);
@@ -102,6 +105,7 @@ export function createSoundtrack() {
         voice(chord[0]+12,time+1.75,.92,.11,.32,true);
         voice(chord[4]+12,time+.24,1.23,.041,.59,true);
       }
+      if (i === 10) voice(79, time + 1.1, 4.3, .022, -.35, false);
     }
     return { output,nodes };
   }

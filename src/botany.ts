@@ -39,25 +39,29 @@ function petalTexture(variant: number) {
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
   const pixels = ctx.createImageData(width, height);
+  const relief = new Uint8Array(width * height);
   const random = randomSequence(1307 + variant);
   const ivory = new T.Color(giftConfig.palette.ivory).getRGB(new T.Color(), T.SRGBColorSpace);
   const rose = new T.Color(giftConfig.palette.petal).getRGB(new T.Color(), T.SRGBColorSpace);
-  const margin = [ivory.r * 255, ivory.g * 255 - 14, ivory.b * 255 - 13];
-  const pigment = [rose.r * 255 - 26 - variant * 7, rose.g * 255 - 23 + variant * 7, rose.b * 255 - 27 + variant * 2];
-  const throat = [187, 181, 95];
+  const margin = [ivory.r * 255, ivory.g * 255 - 8, ivory.b * 255 - 7];
+  const pigment = [rose.r * 255 - 24 - variant * 8, rose.g * 255 - 29 + variant * 8, rose.b * 255 - 15 + variant * 2];
+  const throat = [200, 190, 116];
   for (let y = 0; y < height; y++) {
     const u = 1 - y / (height - 1);
     for (let x = 0; x < width; x++) {
       const v = (x / (width - 1)) * 2 - 1;
-      const marbling = Math.sin(44 * v + 5.2 * u) * Math.sin(10 * u + v * 10) * .027;
+      const grain = random() - .5;
+      const marbling = Math.sin(39 * v + 6.4 * u) * Math.sin(9 * u + v * 11) * .029;
+      const fiber = v * (39 + u * 17) + .9 * Math.sin(u * 9 + v * 5);
       const vein = 3.2 * Math.cos(v * 36 + Math.sin(u * 7 + v * 4) * .64)
         + 1.7 * Math.cos(v * 96 + Math.sin(u * 10) * 1.35)
         + 10 * Math.exp(-v * v * 680);
-      const edge = smooth(.37, .94, Math.abs(v + marbling) + (u - .45) * .13);
-      const pink = (1 - edge) * (.94 - .37 * smooth(.61, 1, u)) * (.58 + .42 * smooth(.07, .35, u));
+      const edge = smooth(.32, .94, Math.abs(v + marbling) + (u - .45) * .13);
+      const pink = (1 - edge) * (.95 - .39 * smooth(.58, 1, u)) * (.58 + .42 * smooth(.09, .37, u));
       const green = (1 - smooth(.015, .29, u)) * (1 - .75 * edge);
-      const noise = (random() - .5) * 7 + 1.6 * Math.sin(x * .42 + y * .037) + vein * (.72 - edge * .42);
+      const noise = grain * 4 + 1.7 * Math.cos(fiber * 2.9) + vein * (.69 - edge * .39);
       const i = (y * width + x) * 4;
+      relief[i / 4] = 127 + Math.round(vein * 2.7 + 7 * Math.cos(fiber) + grain * 3.5);
       for (let channel = 0; channel < 3; channel++) {
         const base = margin[channel] * (1 - pink) + pigment[channel] * pink;
         pixels.data[i + channel] = base * (1 - green) + throat[channel] * green + noise;
@@ -72,8 +76,8 @@ function petalTexture(variant: number) {
     ctx.beginPath();
     ctx.moveTo(x + bend * .12, height * .97);
     ctx.bezierCurveTo(x + bend * .66, height * .73, x + bend * 1.06, height * .34, x + bend * .77, height * .04);
-    ctx.strokeStyle = i % 3 === 0 ? '#f7c5ce35' : '#9a3f6824';
-    ctx.lineWidth = i === 0 ? 1.4 : .65 + random() * .71;
+    ctx.strokeStyle = i % 3 === 0 ? '#ffdadc43' : '#91325a27';
+    ctx.lineWidth = i === 0 ? 1.75 : .68 + random() * .82;
     ctx.stroke();
   }
   for (let i = 0; i < 171; i++) {
@@ -81,13 +85,13 @@ function petalTexture(variant: number) {
     const v = (random() * 2 - 1) * (.68 - u * .25);
     const x = (v + 1) * width / 2;
     const y = (1 - u) * height;
-    const size = .78 + Math.pow(random(), 1.7) * 4.4;
+    const size = .59 + Math.pow(random(), 2.1) * (5.6 - u * 2);
     const angle = v * .43 + (random() - .5) * .35;
-    ctx.fillStyle = `rgba(103,16,49,${(.26 + random() * .57) * (1 - .50 * u)})`;
+    ctx.fillStyle = `rgba(104,14,57,${(.36 + random() * .52) * (1 - .62 * u)})`;
     ctx.beginPath();
     ctx.ellipse(x, y, size * .69, size * (1.35 + random() * .7), angle, 0, tau);
     ctx.fill();
-    ctx.fillStyle = '#fad0cb55';
+    ctx.fillStyle = '#fad0cb34';
     ctx.beginPath();
     ctx.ellipse(x - size * .34, y - size * .43, size * .25, size * .50, angle, 0, tau);
     ctx.fill();
@@ -95,7 +99,36 @@ function petalTexture(variant: number) {
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = 4;
-  return texture;
+  const bump = new T.DataTexture(relief, width, height, T.RedFormat);
+  bump.flipY = true;
+  bump.generateMipmaps = true;
+  bump.minFilter = T.LinearMipmapLinearFilter;
+  bump.magFilter = T.LinearFilter;
+  bump.needsUpdate = true;
+  return { texture, bump };
+}
+
+function lilyMaterial(variant: number) {
+  const { texture, bump } = petalTexture(variant);
+  const petal = material({
+    map: texture, bumpMap: bump, bumpScale: .015,
+    emissive: '#561d37', emissiveIntensity: .17, roughness: .77,
+  });
+  petal.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float edge = smoothstep(.21, .49, abs(vMapUv.x - .5));
+      float thinPart = mix(.32, 1., edge) * smoothstep(.10, .60, vMapUv.y);
+      vec3 moonDirection = normalize((viewMatrix * vec4(-.48, .61, -.62, 0.)).xyz);
+      float backlit = pow(max(0., dot(-normal, moonDirection)), 1.32);
+      float grazing = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.1);
+      float throatShade = smoothstep(.013, .33, vMapUv.y);
+      outgoingLight *= mix(.71, 1., throatShade);
+      outgoingLight += mix(vec3(.28, .064, .110), vec3(.31, .235, .24), edge)
+        * thinPart * (backlit * .53 + grazing * .19);
+      #include <opaque_fragment>
+    `);
+  };
+  return petal;
 }
 
 function colorGradient(geometry: T.BufferGeometry, color: (u: number, v: number) => T.Color) {
@@ -132,8 +165,8 @@ function lilyPetal(length: number, width: number, angle: number, variation: numb
     const depth = folded
       ? .032 + length * u * .87 - .085 * v * v * body
       : length * (.37 * bow + .095 * u - .37 * u ** 6)
-        + (.16 * v * v + .032 * v * Math.sin(u * 7 + variation)) * body
-        + .025 * ripple * Math.abs(v) ** 2.3 * body
+        + (.157 * v * v + .038 * v * Math.sin(u * 6.4 + variation)) * body
+        + .030 * ripple * Math.abs(v) ** 2.65 * body
         - (outer ? .216 * body : 0);
     return p.set(ca * radius - sa * cross, sa * radius + ca * cross, depth);
   };
@@ -158,12 +191,18 @@ export function createBouquet(compact: boolean) {
       );
     };
   }
-  const petalMaterials = giftConfig.bouquet.lilies.map((_, i) => {
-    const map = petalTexture(i);
-    return material({ map, bumpMap: map, bumpScale: .012, emissive: '#4b1933', emissiveIntensity: .24, roughness: .84 });
-  });
-  const filaments = material({ color: '#eccf99', emissive: '#593d28', emissiveIntensity: .24 });
-  const pollen = material({ color: '#9b4b2e', emissive: '#57201a', emissiveIntensity: .25, roughness: .68 });
+  const petalMaterials = giftConfig.bouquet.lilies.map((_, i) => lilyMaterial(i));
+  const filaments = material({ color: '#dfc58c', emissive: '#714e28', emissiveIntensity: .23, roughness: .69 });
+  const pollen = material({ color: '#ad582f', emissive: '#64251a', emissiveIntensity: .21, roughness: .89 });
+  pollen.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec2 pollenUv;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npollenUv = uv;');
+    shader.fragmentShader = 'varying vec2 pollenUv;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      float grains = fract(sin(dot(floor(pollenUv * vec2(93., 52.)), vec2(41.7, 17.3))) * 1449.1);
+      float seam = exp(-abs(pollenUv.y - .51) * 45.);
+      diffuseColor.rgb *= .82 + .24 * grains - .18 * seam;
+    `);
+  };
   const stigma = material({ color: '#b9ab66', roughness: .74 });
   const wireSage = new T.Color(giftConfig.palette.sage).lerp(new T.Color('#d3e5ac'), .29);
   const wirePink = new T.Color(giftConfig.palette.petal).lerp(new T.Color(giftConfig.palette.ivory), .29);
@@ -305,21 +344,21 @@ export function createBouquet(compact: boolean) {
       add(base, geom, petalMaterials[i], 20.6 + i * .8 + j * .19, i, lines);
       if (i === 0) {
         const dropletRandom = randomSequence(960 + j);
-        for (let n = 0; n < 2; n++) {
+        for (let n = 0; n < 3; n++) {
           const u = .31 + dropletRandom() * .36;
           const v = (dropletRandom() - .5) * 1.13;
           const open = openSurface(u,v,new T.Vector3());
           const folded = foldedSurface(u,v,new T.Vector3());
           open.z += .004;
           folded.z += .004;
-          dropletPaths.push({ open,folded,size:.00675 + dropletRandom() * .010,phase:j * .19 });
+          dropletPaths.push({ open,folded,size:.005 + dropletRandom() ** 1.4 * .011,phase:j * .19 });
         }
       }
     }
     if (i === 0) {
       const water = new T.MeshPhysicalMaterial({
-        color: '#e4cbd4', roughness: .12, clearcoat: 1, clearcoatRoughness: .07,
-        transparent: true, opacity: .62, depthWrite: false,
+        color: '#dddae5', roughness: .10, clearcoat: 1, clearcoatRoughness: .06,
+        transparent: true, opacity: .57, depthWrite: false,
       });
       droplets = new T.InstancedMesh(ellipsoid,water,dropletPaths.length);
       droplets.frustumCulled = false;
@@ -333,7 +372,7 @@ export function createBouquet(compact: boolean) {
       const distance = .29 + random() * .12;
       const tip = vec(distance * c, distance * s, .52 + random() * .21);
       const curve = new T.QuadraticBezierCurve3(vec(.03 * c, .03 * s, .015), vec(.12 * c, .12 * s, .54), tip);
-      tube(base, curve, .014, filaments, 23.5 + i * .43 + j * .063, i);
+      tube(base, curve, .0124, filaments, 23.5 + i * .43 + j * .063, i);
       const anther = add(base, ellipsoid, pollen, 23.65 + i * .43 + j * .063, i);
       anther.scale.set(.083, .022, .026);
       anther.position.copy(tip);
@@ -385,7 +424,7 @@ export function createBouquet(compact: boolean) {
     }
     for (const m of [foliage, veinMaterial, ...stemMaterials]) m.opacity = leafShade;
     for (const [i, m] of petalMaterials.entries()) {
-      const start = i === 0 ? 26 : 29.4 + i * 1.11;
+      const start = i === 0 ? 26 : 32.2 + i * .73;
       m.opacity = smooth(start,start + 5.8,time);
     }
     for (const m of [filaments, pollen, stigma]) m.opacity = smooth(28.7, 34.5, time);
@@ -395,7 +434,10 @@ export function createBouquet(compact: boolean) {
       const offset = (at - 20.6 - Math.max(flower,0) * .80) * 1.08;
       const bloom = flower >= 0 ? smooth(flowerStarts + offset, flowerStarts + 8.0 + offset * 1.4, time) : leafShade;
       const sideBud = Boolean(shape.morphTargetInfluences);
-      shape.visible = shape.material.opacity > .015 && (flower <= 0 || sideBud || time > flowerStarts + .09);
+      const secondaryScale = sideBud && flower > 0 ? smooth(35.7 + flower * .59,flowerStarts + .15,time) : 1;
+      if (sideBud && flower > 0) shape.scale.setScalar(secondaryScale);
+      shape.visible = shape.material.opacity > .015 && secondaryScale > .012
+        && (flower <= 0 || sideBud || time > flowerStarts + .09);
       if (shape.morphTargetInfluences) shape.morphTargetInfluences[0] = 1 - bloom;
       if (wire) {
         const cyanToGold = smooth(24, 26.5, time) * (1 - smooth(27.3, 31.6, time));

@@ -2,7 +2,7 @@ export const giftConfig = {
   recipient: 'Mampuiiii',
   get dedication() { return `For ${this.recipient} ♡`; },
   // Relative to public/. Add an authorized file and set, for example, 'audio/background.mp3'.
-  soundtrack: { source: '', start: 0, end: 0, fadeIn: 2.8, fadeOut: 5.5, climax: 48, volume: .56 },
+  soundtrack: { source: '', start: 0, end: 0, fadeIn: 2.8, fadeOut: 5.5, climax: 50.2, volume: .56 },
   palette: {
     midnight: '#101927',
     plum: '#21101f',
@@ -29,7 +29,10 @@ export const giftConfig = {
   },
 };
 
-export const beats = { opening: 8, journey: 16, formation: 26, bloom: 39, garden: 54, dedication: 61 };
+export const beats = {
+  opening: 8, journey: 16, formation: 26, bloom: 39, garden: 54,
+  lettering: 55.5, dedication: 69.6,
+};
 
 export const clamp = (n: number) => Math.max(0, Math.min(1, n));
 export const smooth = (a: number, b: number, n: number) => {

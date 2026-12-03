@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { giftConfig, randomSequence, smooth } from './config';
+import { beats, giftConfig, randomSequence, smooth } from './config';
 
 const tau = Math.PI * 2;
 
@@ -79,21 +79,28 @@ function flowerPositions(compact: boolean) {
   pen.stroke();
   pen.restore();
   const data = pen.getImageData(0,0,canvas.width,canvas.height).data;
-  const pitch = compact ? 6.5 : 5.65;
+  const pitch = compact ? 6.04 : 5.48;
   const width = line.width + 96;
   const points = [];
   for (let y = 0; y < canvas.height; y += pitch) {
     for (let x = left-12; x < canvas.width; x += pitch) {
       const px = Math.round(x + (random() - .5) * pitch * .53);
       const py = Math.round(y + (random() - .5) * pitch * .53);
-      if (data[(py * canvas.width + px) * 4 + 3] < 130 || !data[(py * canvas.width + px) * 4 + 3]) continue;
+      const coverage = data[(py * canvas.width + px) * 4 + 3] || 0;
+      if (coverage < 145) continue;
       const dx = (px - canvas.width / 2) / width;
+      const heart = px > hx - 32;
+      const first = !heart && random() < .21;
+      const order = dx + .50;
+      const arrival = heart ? beats.dedication - 3.72 + (py - hy + 31) / 23
+        : beats.lettering + (first ? 2.40 : 4.47) + order * (first ? 4.15 : 6.10);
       points.push({
         x: dx, y: (canvas.height / 2 - py) / width, z: (random() - .5) * .018,
         seed: random() * tau, origin: random() - .5, descent: random(),
-        size: (pitch / width) * (.86 + random() * .33 + (random() > .93 ? .21 : 0)),
-        at: 53.55 + (dx + .50) * 3.7 + random() * 1.1,
-        heart: px > hx - 32,
+        size: (pitch / width) * (.81 + random() * .34 + (random() > .94 ? .16 : 0)) * (.84 + coverage / 1594),
+        at: arrival + random() * (heart ? .62 : .94),
+        flight: first ? 3.15 : 3.86,
+        heart,
       });
     }
   }
@@ -104,7 +111,7 @@ export function createLettering(scene: T.Scene, compact: boolean) {
   const points = flowerPositions(compact);
   const material = new T.MeshStandardMaterial({
     vertexColors: true, roughness: .88, side: T.DoubleSide, emissive: '#edbfae',
-    emissiveIntensity: .44, fog: false,
+    emissiveIntensity: .40, fog: false,
   });
   const mesh = new T.InstancedMesh(cherryBlossom(),material,points.length);
   mesh.frustumCulled = false;
@@ -119,12 +126,12 @@ export function createLettering(scene: T.Scene, compact: boolean) {
   gardenLight.position.set(-1,.7,2.7);
   scene.add(root);
   for (const [i, point] of points.entries()) {
-    tint.setHSL(point.heart ? .976 : .96 + point.descent * .045, .15 + point.descent * .20, .74 + point.descent * .23);
+    tint.setHSL(point.heart ? .976 : .938 + point.descent * .061, .10 + point.descent * .24, .71 + point.descent * .27);
     mesh.setColorAt(i,tint);
   }
   let last = -10;
   return (time: number, camera: T.PerspectiveCamera, reduced: boolean) => {
-    root.visible = time >= 52.9;
+    root.visible = time >= beats.lettering - .4;
     if (!root.visible) return;
     const portrait = camera.aspect <= 1.25;
     const tablet = portrait && camera.aspect > .64;
@@ -132,23 +139,30 @@ export function createLettering(scene: T.Scene, compact: boolean) {
     const depth = 4.5;
     const height = 2 * Math.tan(T.MathUtils.degToRad(camera.fov/2)) * depth;
     const width = height * camera.aspect;
-    const line = width * (portrait ? tablet ? .82 : .86 : .40);
-    center.set(width * (portrait ? 0 : -.219), height * (portrait ? tablet ? -.346 : -.281 : -.045), -depth);
+    const line = width * (portrait ? tablet ? .82 : .87 : .41);
+    center.set(width * (portrait ? 0 : -.222), height * (portrait ? tablet ? -.348 : -.263 : -.056), -depth);
     center.applyMatrix4(camera.matrixWorld);
     root.position.copy(center);
     root.quaternion.copy(camera.quaternion);
     root.scale.setScalar(line);
+    const moonlight = smooth(beats.dedication - 3.4, beats.dedication + 1.8, time);
+    material.emissiveIntensity = .34 + moonlight * (.12 - .027 * smooth(beats.dedication + 2.5, beats.dedication + 6.6, time));
+    gardenLight.intensity = 5.3 + moonlight * 2.4;
     if (Math.abs(time - last) < .045) return;
     last = time;
     for (const [i, point] of points.entries()) {
-      const join = reduced ? 1 : smooth(point.at - .82, point.at + 2.4, time);
-      const pop = reduced ? 1 : smooth(point.at - 1,point.at + .53,time);
-      const bow = (1 - join) * Math.sin(point.seed + time * .65);
-      const drift = reduced ? 0 : Math.sin(time * .61 + point.seed) * .0012;
-      rosette.position.set(point.x + (1 - join) * (point.origin * .66 + bow * .19),
-        point.y - (1 - join) * (.21 + point.descent * .38) + drift, point.z - .38 * (1 - join));
-      rosette.rotation.set(.18 * Math.sin(point.seed) + bow, .18 * Math.cos(point.seed) + (1 - join) * .92, point.seed + bow);
-      rosette.scale.setScalar(point.size * pop);
+      const departure = point.at - point.flight;
+      const join = reduced ? 1 : smooth(departure, point.at, time);
+      const bloom = reduced ? 1 : smooth(departure + .3, point.at + .69, time);
+      const remaining = 1 - join;
+      const arc = Math.sin(join * Math.PI);
+      const bow = remaining * Math.sin(point.seed + time * .61);
+      const drift = reduced ? 0 : Math.sin(time * .62 + point.seed) * .0009;
+      rosette.position.set(point.x + remaining * point.origin * .46 + arc * (.039 + .11 * point.origin),
+        point.y - remaining * (.145 + point.descent * .27) + arc * (.055 + point.descent * .041) + drift,
+        point.z - .38 * remaining + arc * .032);
+      rosette.rotation.set(.18 * Math.sin(point.seed) + bow, .18 * Math.cos(point.seed) + remaining * .92, point.seed + .67 * bow);
+      rosette.scale.setScalar(point.size * bloom);
       rosette.updateMatrix();
       mesh.setMatrixAt(i,rosette.matrix);
     }
