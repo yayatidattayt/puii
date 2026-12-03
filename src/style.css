@@ -41,7 +41,7 @@ button:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 168'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.93' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='168' height='168' opacity='.7' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 168px;
 }
-.texture { z-index: 4; opacity: .16; mix-blend-mode: soft-light; }
+.texture { z-index: 4; opacity: calc(.16 * (1 - var(--dusk, 0))); mix-blend-mode: soft-light; }
 .gift::after {
   content: '';
   position: absolute;

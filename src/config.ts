@@ -1,11 +1,9 @@
-export const mampuiEdition = import.meta.env.MODE === 'mampui';
-
 export const giftConfig = {
   recipient: 'Mampuiiii',
   get dedication() { return `For ${this.recipient} ♡`; },
-  // The excerpt starts at 3:31.72. The MP3 includes its own entrance and tail fades.
+  // Mampui starts at 1:42.20 in the supplied recording, with a baked 1.8-second fade-in.
   soundtrack: {
-    source: mampuiEdition ? 'audio/mampui.mp3' : 'audio/ka-lo-nghak-reng-ang-che.mp3',
+    source: 'audio/mampui.mp3',
     start: 0, end: 0, fadeIn: 0, fadeOut: 0, climax: 69.6, volume: .56,
   },
   palette: {

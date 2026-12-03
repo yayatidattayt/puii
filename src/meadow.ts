@@ -42,7 +42,7 @@ const skyFragment = /* glsl */ `
     vec3 color = mix(vec3(.062,.102,.166), vec3(.007,.012,.036), pow(skyY,.72));
     float glow = exp(-d * 10.1);
     color += vec3(.104,.133,.174) * glow * .34;
-    float grain = noise(vec2(uv.x * aspect, uv.y) * 480.) - .5;
+    float grain = noise(vec2(uv.x * aspect, uv.y) * 250.) - .5;
     float skyCloud = smoothstep(.53,.86,noise(vec2(uv.x*aspect*3.7, uv.y*14.)+vec2(time*.003,1.7)));
     color += vec3(.101,.131,.152) * skyCloud * (1.-skyY) * .18;
     vec2 st = (uv + vec2(pan*.009,elevation*.012)) * vec2(aspect,1.) * 105.;
@@ -80,7 +80,7 @@ const skyFragment = /* glsl */ `
     float mistNoise = noise(vec2(uv.x*aspect*5. + time*.017,uv.y*78.))*.8 + noise(vec2(uv.x*aspect*13.,uv.y*104.))*.2;
     float lowMist = exp(-fogY*fogY*480.) * (.19+.36*mistNoise);
     color = mix(color,vec3(.129,.178,.214),lowMist*.32);
-    color += grain*.0052;
+    color += grain*.0016;
     float vignette = 1.-smoothstep(.24,.85,length((uv-.5)*vec2(1.,.77)))*.55;
     gl_FragColor = vec4(color*vignette,revealed);
     #include <colorspace_fragment>
@@ -158,16 +158,16 @@ function landscape() {
   const patches = randomSequence(193);
   ctx.fillStyle = '#dce3d7';
   ctx.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 2400; i++) {
-    ctx.fillStyle = i % 3 === 0 ? '#eff5e838' : '#465a4c30';
+  for (let i = 0; i < 1150; i++) {
+    ctx.fillStyle = i % 3 === 0 ? '#eff5e81b' : '#465a4c19';
     const size = .42 + patches() ** 2 * 2.35;
     ctx.fillRect(patches() * 128, patches() * 128, size * 1.42, size);
   }
   const map = new T.CanvasTexture(tile);
   map.colorSpace = T.SRGBColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;
-  map.repeat.set(45, 45);
-  map.anisotropy = 2;
+  map.repeat.set(29, 29);
+  map.anisotropy = 4;
   return new T.Mesh(ground, new T.MeshLambertMaterial({ map, vertexColors: true, emissive: '#101c20', emissiveIntensity: .32 }));
 }
 
@@ -221,8 +221,8 @@ function grassBlade(detailed: boolean) {
   const uv: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
-  const dark = new T.Color('#536a4b');
-  const light = new T.Color('#a0b598');
+  const dark = new T.Color('#5a6d54');
+  const light = new T.Color('#889d80');
   const bladeCount = detailed ? 3 : 2;
   const segments = detailed ? 6 : 3;
   const tint = new T.Color();
@@ -234,7 +234,7 @@ function grassBlade(detailed: boolean) {
     for (let i = 0; i <= segments; i++) {
       const u = i / segments;
       const bending = (.39 + j * .19) * u ** 1.76;
-      const width = (detailed ? .026 + j * .006 : .042) * Math.sin(Math.PI * (.17 + .83 * u)) ** .73 + .0011;
+      const width = (detailed ? .033 + j * .006 : .051) * Math.sin(Math.PI * (.17 + .83 * u)) ** .73 + .0011;
       for (const sign of [-1, 1]) {
         const twist = sign * width * Math.cos(u * 1.3 + j * .48);
         positions.push(dx * bending - dz * twist, height * u - (.13 + j * .048) * u ** 4 + sign * width * u * .47, dz * bending + dx * twist);
@@ -438,13 +438,13 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
       const fine = Math.sin(x * 1.77 - z * 1.4) * Math.sin(z * 1.14 + x * .39);
       const clump = smooth(-.6, .67, broad * .77 + fine * .23);
       const clear = 1 - Math.exp(-((x + .61 - z * .18 - .44 * Math.sin(z * .24)) ** 2) * .48);
-      const height = (.21 + .67 * random() ** 1.38) * (.48 + clump * .76) * (.48 + clear * .52);
+      const height = (.23 + .58 * random() ** 1.38) * (.48 + clump * .76) * (.48 + clear * .52);
       dummy.position.set(x, landHeight(x, z) - .019, z);
       dummy.rotation.set(0, random() * tau, 0);
       dummy.scale.set(height * (.66 + random() * .57), height, height);
       dummy.updateMatrix();
       batch.setMatrixAt(i, dummy.matrix);
-      color.setHSL(.211 + random() * .117 + clump * .017, .22 + random() * .21, .39 + random() * .16 + clump * .09);
+      color.setHSL(.211 + random() * .117 + clump * .017, .22 + random() * .21, .42 + random() * .10 + clump * .06);
       batch.setColorAt(i, color);
     }
     group.add(batch);

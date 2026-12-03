@@ -117,7 +117,7 @@ function floatingPetal() {
 
 export function createGarden(canvas: HTMLCanvasElement) {
   const compact = matchMedia('(pointer: coarse)').matches || innerWidth < 680;
-  const antialias = !compact || devicePixelRatio < 1.7;
+  const antialias = true;
   const context = canvas.getContext('webgl2', { alpha: true, antialias, powerPreference: 'low-power' });
   if (!context) return;
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias });
@@ -204,7 +204,7 @@ export function createGarden(canvas: HTMLCanvasElement) {
       if (measured > 2.4) {
         adjusted = true;
         if (slow / measured > .57) {
-          ratio = Math.max(.75, ratio * .74);
+          ratio = Math.max(.9, ratio * .82);
           meadow.reduceDetail();
           builders.geometry.setDrawRange(0, Math.floor(builders.geometry.attributes.position.count * .72));
           haze.geometry.setDrawRange(0, Math.floor(haze.geometry.attributes.position.count * .8));
