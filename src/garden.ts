@@ -132,10 +132,10 @@ export function createGarden(canvas: HTMLCanvasElement) {
   const lettering = createLettering(scene,compact);
   const { group, samples, update } = createBouquet(compact);
   scene.add(group);
-  const sky = new T.HemisphereLight('#b8cee6', '#302630', 1.01);
-  const key = new T.DirectionalLight('#d8e8ff', 1.35);
-  const rim = new T.DirectionalLight('#ccd9ec', 1.52);
-  const bounce = new T.SpotLight('#ffe2c4', 34, 16, .60, .93, 2);
+  const sky = new T.HemisphereLight('#b1c9ed', '#362637', .92);
+  const key = new T.DirectionalLight('#e1eaff', 1.47);
+  const rim = new T.DirectionalLight('#ccd7f4', 1.52);
+  const bounce = new T.SpotLight('#ffdbbe', 34, 16, .60, .93, 2);
   key.position.set(-5, 6, 3.1);
   rim.position.set(-4.8, 6.1, -6.2);
   bounce.position.set(3.8, 3.5, 5.5);
@@ -224,7 +224,7 @@ export function createGarden(canvas: HTMLCanvasElement) {
       bouquetSettled = time >= beats.garden;
     }
     const swell = smooth(42, 51, time) * (1 - .56 * smooth(55, 62, time));
-    bounce.intensity = 22 + 27 * smooth(25, 33, time) - 12 * smooth(41, 56, time) + 8 * swell;
+    bounce.intensity = 23 + 33 * smooth(25, 33, time) - 16 * smooth(41, 56, time) + 10 * swell;
     rim.intensity = 1.46 + .28 * smooth(30, 54, time);
 
     builders.visible = !reduced && time > 14.1 && time < 30.8;

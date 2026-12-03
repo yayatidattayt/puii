@@ -35,11 +35,11 @@ const skyFragment = /* glsl */ `
   void main() {
     vec2 uv = uvScreen;
     float portrait = 1.-step(1.25, aspect);
-    vec2 moonCenter = vec2(mix(.251,.758,portrait) - pan*.018, mix(.751,.782,portrait) + elevation*.028);
+    vec2 moonCenter = vec2(mix(.251,.789,portrait) - pan*.018, mix(.751,.806,portrait) + elevation*.028);
     vec2 moonDelta = (uv - moonCenter) * vec2(aspect,1.);
     float d = length(moonDelta);
     float skyY = clamp((uv.y - .20) / .8, 0.,1.);
-    vec3 color = mix(vec3(.093,.134,.193), vec3(.009,.015,.039), pow(skyY,.68));
+    vec3 color = mix(vec3(.062,.102,.166), vec3(.007,.012,.036), pow(skyY,.72));
     float glow = exp(-d * 10.1);
     color += vec3(.104,.133,.174) * glow * .34;
     float grain = noise(vec2(uv.x * aspect, uv.y) * 480.) - .5;
@@ -61,14 +61,15 @@ const skyFragment = /* glsl */ `
       color = mix(color, moonLight * vec3(.95,.98,1.), disk);
     }
     float x = (uv.x - .5) * max(.94,aspect);
-    float horizon = mix(.509,.493,portrait) + elevation*.041;
+    float horizon = mix(.525,.488,portrait) + elevation*.041;
     for (int i = 0; i < 5 && uv.y < .72; i++) {
       float layer = float(i);
       float n = (x + pan*(.061+layer*.029)) + layer*.64;
-      float shape = horizon - layer*.037 + ridge(n,layer);
+      float spur = (.014+.006*layer)*sin(n*7.6+layer*.92)*sin(n*2.9+layer);
+      float shape = horizon - layer*.041 + ridge(n,layer) + spur;
       if (uv.y > shape + .002) continue;
       float edge = 1.-smoothstep(shape-.0011,shape+.0014,uv.y);
-      vec3 hill = mix(vec3(.076,.116,.161), vec3(.014,.035,.040), layer*.25);
+      vec3 hill = mix(vec3(.058,.094,.143), vec3(.013,.034,.045), layer*.25);
       float valley = exp(-abs(uv.y - shape + .072) * 16.5);
       float folds = noise(vec2(n*9.5 + (uv.y-shape)*4., layer+2.5));
       hill += vec3(.032,.044,.053) * valley * (.48 + .51*folds) * (1.-layer*.12);
@@ -123,7 +124,9 @@ export function landHeight(x: number, z: number) {
   const margin = 1 - Math.exp(-(x * x * .13 + z * z * .025));
   const roll = Math.sin(x * .23 + z * .139) * .54 + Math.cos(z * .23 - x * .11) * .27;
   const furrow = Math.sin(x * .61 + z * .067) * Math.sin(z * .35 - x * .11) * .16;
-  return -2.7 + margin * (roll + furrow + Math.max(0, -z - 8) * .032);
+  const bank = .48 * Math.exp(-((x + 5.3) ** 2) * .068 - ((z - 3.8) ** 2) * .044)
+    + .35 * Math.exp(-((x - 4.4) ** 2) * .091 - ((z + 1.8) ** 2) * .061);
+  return -2.7 + margin * (roll + furrow + bank + Math.max(0, -z - 8) * .032);
 }
 
 function landscape() {
@@ -227,13 +230,14 @@ function grassBlade(detailed: boolean) {
     const angle = j * tau / bladeCount + .33;
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
-    const height = [1, .7, .84][j];
+    const height = [.96, .60, .80][j];
     for (let i = 0; i <= segments; i++) {
       const u = i / segments;
-      const bending = (.37 + j * .083) * u ** 2.3;
-      const width = (detailed ? .036 : .052) * (1 - u ** 1.28) + .0012;
+      const bending = (.39 + j * .19) * u ** 1.76;
+      const width = (detailed ? .026 + j * .006 : .042) * Math.sin(Math.PI * (.17 + .83 * u)) ** .73 + .0011;
       for (const sign of [-1, 1]) {
-        positions.push(dx * bending - dz * width * sign, height * u, dz * bending + dx * width * sign);
+        const twist = sign * width * Math.cos(u * 1.3 + j * .48);
+        positions.push(dx * bending - dz * twist, height * u - (.13 + j * .048) * u ** 4 + sign * width * u * .47, dz * bending + dx * twist);
         uv.push(sign > 0 ? 1 : 0, u);
         tint.copy(dark).lerp(light, u ** .61 * (.70 + j * .066));
         colors.push(tint.r, tint.g, tint.b);
@@ -258,7 +262,7 @@ function windMaterial(time: { value: number }) {
       '#include <begin_vertex>',
       `#include <begin_vertex>
       vec3 root = instanceMatrix[3].xyz;
-      float breeze = .11 + .07 * sin(windTime * .52 - root.z * .28 + root.x * .14);
+      float breeze = .11 + .078 * sin(windTime * .63 - root.z * .43 + root.x * .17);
       transformed.x += sin(windTime * 1.12 + root.x * .74 + root.z * .25) * uv.y * uv.y * breeze;
       transformed.z += sin(windTime * 1.38 + root.z * .48) * uv.y * uv.y * (breeze * .82);`,
     );
@@ -427,39 +431,41 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
   function sowGrass(detailed: boolean, count: number) {
     const batch = new T.InstancedMesh(grassBlade(detailed), grass, count);
     for (let i = 0; i < count; i++) {
-      const z = detailed ? 11.4 - random() * 25 : 4.8 - random() * 63;
+      const z = detailed ? 11.4 - random() ** 1.27 * 25 : 4.8 - random() * 63;
       const corridor = detailed ? 23 + Math.max(0, -z) * .72 : 66 + Math.max(0, -z) * .23;
       const x = (random() - .5) * corridor - 1.2;
-      const clump = .64 + Math.sin(x * .56 + z * .61) * Math.cos(z * .50 - x * .28) * .36;
+      const broad = Math.sin(x * .53 + z * .59) * Math.cos(z * .46 - x * .26);
+      const fine = Math.sin(x * 1.77 - z * 1.4) * Math.sin(z * 1.14 + x * .39);
+      const clump = smooth(-.6, .67, broad * .77 + fine * .23);
       const clear = 1 - Math.exp(-((x + .61 - z * .18 - .44 * Math.sin(z * .24)) ** 2) * .48);
-      const height = (.17 + .71 * random() ** 1.9) * (.57 + clump * .57) * (.49 + clear * .51);
+      const height = (.16 + .86 * random() ** 1.54) * (.48 + clump * .76) * (.48 + clear * .52);
       dummy.position.set(x, landHeight(x, z) - .019, z);
       dummy.rotation.set(0, random() * tau, 0);
       dummy.scale.set(height * (.66 + random() * .57), height, height);
       dummy.updateMatrix();
       batch.setMatrixAt(i, dummy.matrix);
-      color.setHSL(.227 + random() * .106, .18 + random() * .23, .37 + random() * .29 + clump * .08);
+      color.setHSL(.211 + random() * .117 + clump * .017, .22 + random() * .21, .35 + random() * .24 + clump * .12);
       batch.setColorAt(i, color);
     }
     group.add(batch);
     return batch;
   }
-  const foreground = sowGrass(true, compact ? 5650 : 9400);
-  const pasture = sowGrass(false, compact ? 6900 : 11100);
+  const foreground = sowGrass(true, compact ? 6800 : 11500);
+  const pasture = sowGrass(false, compact ? 7800 : 12900);
 
   const flowerMaterial = openingBloom(bloomTime, still);
   const nearPatches = [
-    [-1.21,8.24,.65], [1.24,8.0,.55], [-2.27,5.01,.77], [1.8,4.23,1.07],
+    [-1.21,8.24,.65], [1.62,8.0,.49], [-2.27,5.01,.77], [2.37,4.23,.87],
     [-3.97,1.73,1.1], [.31,-2.26,1.35], [3.7,-2.1,1.56], [-4.58,4.8,1.14],
     [-5.8,5.4,1.43], [-7.3,-3.68,1.54], [5.64,-5.8,1.96], [-2.62,-7.92,1.65],
     [-8.5,4.1,1.52], [5.32,1.13,1.16], [-.76,-12.5,1.4], [6.2,-8.5,1.82],
   ];
-  const rosePatches = [[-1.98,5.7,.63], [1.96,5.4,.58], [-3.43,3.8,.92], [2.9,1.3,1.18],
+  const rosePatches = [[-1.98,5.7,.63], [2.56,5.4,.48], [-3.43,3.8,.92], [2.9,1.3,1.18], [-3.55,7.3,.85],
     [-5.29,3.9,1.21], [5.6,.6,1.44], [-2.8,-4.3,1.0], [3.8,-7.1,1.41], [-8.1,3.2,1.06]];
   const farPatches = Array.from({ length: 37 }, () => [random() * 58 - 30, -6 - random() * 41, 1 + random() * 3]);
   const whites = new T.Color('#f3dfd2');
   const mauve = new T.Color('#aa8fbf');
-  const rose = new T.Color('#e2a7af');
+  const rose = new T.Color('#ebb3b1');
   const ivory = new T.Color('#e7d3af');
   const swatches = [mauve, whites, rose, ivory];
   function sowFlowers(geometry: T.BufferGeometry, patches: number[][], count: number, isRose = false) {
@@ -502,8 +508,8 @@ export function createMeadow(scene: T.Scene, compact: boolean) {
       wild.visible = roses.visible = distant.visible = time > 38.95;
     },
     reduceDetail() {
-      foreground.count = Math.floor(foreground.count * .68);
-      pasture.count = Math.floor(pasture.count * .60);
+      foreground.count = Math.floor(foreground.count * .58);
+      pasture.count = Math.floor(pasture.count * .51);
       wild.count = Math.floor(wild.count * .66);
       distant.count = Math.floor(distant.count * .55);
       roses.count = Math.floor(roses.count * .75);

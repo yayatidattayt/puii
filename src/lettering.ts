@@ -79,13 +79,13 @@ function flowerPositions(compact: boolean) {
   pen.stroke();
   pen.restore();
   const data = pen.getImageData(0,0,canvas.width,canvas.height).data;
-  const pitch = compact ? 6.04 : 5.48;
+  const pitch = compact ? 5.72 : 5.29;
   const width = line.width + 96;
   const points = [];
   for (let y = 0; y < canvas.height; y += pitch) {
     for (let x = left-12; x < canvas.width; x += pitch) {
-      const px = Math.round(x + (random() - .5) * pitch * .53);
-      const py = Math.round(y + (random() - .5) * pitch * .53);
+      const px = Math.round(x + (random() - .5) * pitch * .46);
+      const py = Math.round(y + (random() - .5) * pitch * .46);
       const coverage = data[(py * canvas.width + px) * 4 + 3] || 0;
       if (coverage < 145) continue;
       const dx = (px - canvas.width / 2) / width;
@@ -97,7 +97,7 @@ function flowerPositions(compact: boolean) {
       points.push({
         x: dx, y: (canvas.height / 2 - py) / width, z: (random() - .5) * .018,
         seed: random() * tau, origin: random() - .5, descent: random(),
-        size: (pitch / width) * (.81 + random() * .34 + (random() > .94 ? .16 : 0)) * (.84 + coverage / 1594),
+        size: (pitch / width) * (.88 + random() * .28 + (random() > .94 ? .14 : 0)) * (.85 + coverage / 1583),
         at: arrival + random() * (heart ? .62 : .94),
         flight: first ? 3.15 : 3.86,
         heart,
@@ -136,7 +136,7 @@ export function createLettering(scene: T.Scene, compact: boolean) {
     const portrait = camera.aspect <= 1.25;
     const tablet = portrait && camera.aspect > .64;
     // Keep the blossoms ahead of the nearest meadow plants as the camera settles.
-    const depth = 4.5;
+    const depth = portrait ? 3.6 : 4.5;
     const height = 2 * Math.tan(T.MathUtils.degToRad(camera.fov/2)) * depth;
     const width = height * camera.aspect;
     const line = width * (portrait ? tablet ? .82 : .87 : .41);

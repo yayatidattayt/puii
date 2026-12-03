@@ -44,7 +44,7 @@ function petalTexture(variant: number) {
   const ivory = new T.Color(giftConfig.palette.ivory).getRGB(new T.Color(), T.SRGBColorSpace);
   const rose = new T.Color(giftConfig.palette.petal).getRGB(new T.Color(), T.SRGBColorSpace);
   const margin = [ivory.r * 255, ivory.g * 255 - 8, ivory.b * 255 - 7];
-  const pigment = [rose.r * 255 - 24 - variant * 8, rose.g * 255 - 29 + variant * 8, rose.b * 255 - 15 + variant * 2];
+  const pigment = [rose.r * 255 - 29 - variant * 6, rose.g * 255 - 48 + variant * 8, rose.b * 255 - 30 + variant * 4];
   const throat = [200, 190, 116];
   for (let y = 0; y < height; y++) {
     const u = 1 - y / (height - 1);
@@ -57,7 +57,8 @@ function petalTexture(variant: number) {
         + 1.7 * Math.cos(v * 96 + Math.sin(u * 10) * 1.35)
         + 10 * Math.exp(-v * v * 680);
       const edge = smooth(.32, .94, Math.abs(v + marbling) + (u - .45) * .13);
-      const pink = (1 - edge) * (.95 - .39 * smooth(.58, 1, u)) * (.58 + .42 * smooth(.09, .37, u));
+      const ribbon = .042 * Math.cos(v * 12 + u * 16) * Math.sin(u * Math.PI);
+      const pink = (1 - edge) * (.96 + ribbon - .30 * smooth(.65, 1, u)) * (.51 + .49 * smooth(.07, .34, u));
       const green = (1 - smooth(.015, .29, u)) * (1 - .75 * edge);
       const noise = grain * 4 + 1.7 * Math.cos(fiber * 2.9) + vein * (.69 - edge * .39);
       const i = (y * width + x) * 4;
@@ -81,11 +82,11 @@ function petalTexture(variant: number) {
     ctx.stroke();
   }
   for (let i = 0; i < 171; i++) {
-    const u = .15 + Math.pow(random(), 1.47) * .63;
+    const u = .11 + Math.pow(random(), 1.8) * .67;
     const v = (random() * 2 - 1) * (.68 - u * .25);
     const x = (v + 1) * width / 2;
     const y = (1 - u) * height;
-    const size = .59 + Math.pow(random(), 2.1) * (5.6 - u * 2);
+    const size = .63 + Math.pow(random(), 1.66) * (7.0 - u * 4.2);
     const angle = v * .43 + (random() - .5) * .35;
     ctx.fillStyle = `rgba(104,14,57,${(.36 + random() * .52) * (1 - .62 * u)})`;
     ctx.beginPath();
@@ -112,7 +113,7 @@ function lilyMaterial(variant: number) {
   const { texture, bump } = petalTexture(variant);
   const petal = material({
     map: texture, bumpMap: bump, bumpScale: .015,
-    emissive: '#561d37', emissiveIntensity: .17, roughness: .77,
+    emissive: '#4a162b', emissiveIntensity: .12, roughness: .71,
   });
   petal.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -120,11 +121,12 @@ function lilyMaterial(variant: number) {
       float thinPart = mix(.32, 1., edge) * smoothstep(.10, .60, vMapUv.y);
       vec3 moonDirection = normalize((viewMatrix * vec4(-.48, .61, -.62, 0.)).xyz);
       float backlit = pow(max(0., dot(-normal, moonDirection)), 1.32);
-      float grazing = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.1);
-      float throatShade = smoothstep(.013, .33, vMapUv.y);
-      outgoingLight *= mix(.71, 1., throatShade);
-      outgoingLight += mix(vec3(.28, .064, .110), vec3(.31, .235, .24), edge)
-        * thinPart * (backlit * .53 + grazing * .19);
+      float grazing = pow(1. - clamp(abs(dot(normal, normalize(vViewPosition))),0.,1.), 2.5);
+      float throatShade = smoothstep(.015, .42, vMapUv.y);
+      float overlap = (1. - smoothstep(.20,.42,vMapUv.y)) * smoothstep(.15,.48,abs(vMapUv.x - .5));
+      outgoingLight *= mix(.61, 1., throatShade) * (1. - .23 * overlap);
+      outgoingLight += mix(vec3(.37, .086, .114), vec3(.32, .251, .243), edge)
+        * thinPart * (backlit * .57 + grazing * .16);
       #include <opaque_fragment>
     `);
   };
@@ -154,20 +156,21 @@ function lilyPetal(length: number, width: number, angle: number, variation: numb
   const ca = Math.cos(angle);
   const sa = Math.sin(angle);
   return (u, v, p) => {
-    const body = Math.pow(Math.sin(Math.PI * u ** 1.16), 1.02);
+    const body = Math.pow(Math.sin(Math.PI * u ** (outer ? 1.05 : .92)), outer ? 1.08 : .86);
     const bow = Math.sin(Math.PI * u * .95);
     const ripple = Math.sin(u * 30 + v * .86 + variation) + .36 * Math.sin(u * 57 + variation);
     const radius = folded
       ? .042 + .25 * body + .045 * u
-      : .027 + length * (u * (.86 + .14 * u) - .113 * u ** 8);
-    const cross = (folded ? .139 * body : width * (body * (1.12 - .44 * u) + .025)) * v
-      + (folded ? .025 : .078) * body * Math.sin(u * 3.7 + variation);
+      : .020 + length * (u * (.94 + .06 * u) - .13 * u ** 7);
+    const cross = (folded ? .139 * body : width * (body * (1.12 - .32 * u) + .023)) * v
+      + (folded ? .025 : .106) * body * Math.sin(u * 4.8 + variation);
     const depth = folded
       ? .032 + length * u * .87 - .085 * v * v * body
-      : length * (.37 * bow + .095 * u - .37 * u ** 6)
-        + (.157 * v * v + .038 * v * Math.sin(u * 6.4 + variation)) * body
-        + .030 * ripple * Math.abs(v) ** 2.65 * body
-        - (outer ? .216 * body : 0);
+      : length * (.43 * bow + .040 * u - (.39 + .028 * Math.sin(variation)) * u ** 6)
+        + (.17 * v * v + .073 * v * Math.sin(u * 5.9 + variation)) * body
+        - .027 * Math.abs(v) ** 7 * body
+        + .022 * ripple * Math.abs(v) ** 3.1 * body
+        - (outer ? .206 * body : 0);
     return p.set(ca * radius - sa * cross, sa * radius + ca * cross, depth);
   };
 }
@@ -324,8 +327,8 @@ export function createBouquet(compact: boolean) {
     const throat = add(base, ellipsoid, foliage, 21.28 + i * .37, i);
     // The small green receptacle encloses the junction of the stem and tepals.
     throat.material = stemMaterials[i];
-    throat.scale.set(.117, .117, .12);
-    throat.position.z = .01;
+    throat.scale.set(.083, .081, .086);
+    throat.position.z = -.028;
     for (let j = 0; j < 6; j++) {
       const outer = j < 3;
       const angle = Math.PI / 2 + (j % 3) * tau / 3 + (outer ? 0 : tau / 6)
@@ -369,12 +372,12 @@ export function createBouquet(compact: boolean) {
       const angle = .14 + j * tau / 6 + i * .27;
       const s = Math.sin(angle);
       const c = Math.cos(angle);
-      const distance = .29 + random() * .12;
+      const distance = .26 + random() * .18;
       const tip = vec(distance * c, distance * s, .52 + random() * .21);
-      const curve = new T.QuadraticBezierCurve3(vec(.03 * c, .03 * s, .015), vec(.12 * c, .12 * s, .54), tip);
+      const curve = new T.CubicBezierCurve3(vec(.035 * c, .035 * s, .02), vec(.056 * c, .056 * s, .22), vec(distance * .53 * c, distance * .53 * s, tip.z * .89), tip);
       tube(base, curve, .0124, filaments, 23.5 + i * .43 + j * .063, i);
       const anther = add(base, ellipsoid, pollen, 23.65 + i * .43 + j * .063, i);
-      anther.scale.set(.083, .022, .026);
+      anther.scale.set(.079, .019, .025);
       anther.position.copy(tip);
       anther.rotation.set(j * .42, -.27, angle + Math.PI / 2.7);
     }
